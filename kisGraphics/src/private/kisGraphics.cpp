@@ -8,6 +8,7 @@
 
 #include <kisCore/kisFile.h>
 #include <kisCore/kisMeshFile.h>
+#include <kisCore/kisTextureFile.h>
 
 #include <string.h>
 
@@ -66,10 +67,10 @@ void kisGraphicsDestroyMesh(kisMeshHandle handle)
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-kisTextureHandle kisGraphicsCreateTexture2D(const void* data, size_t size, uint32_t width, uint32_t height, uint32_t mipLevels, kisTextureFormat format)
+kisTextureHandle kisGraphicsCreateTexture2D(const void* data, size_t size, uint32_t width, uint32_t height, uint32_t mipLevels, const uint64_t* mipOffsets, kisTextureFormat format)
 {
     kisTextureHandle handle = {
-        .m_index = kisVkCreateTexture2D(data, size, width, height, mipLevels, format)
+        .m_index = kisVkCreateTexture2D(data, size, width, height, mipLevels, mipOffsets, format)
     };
 
     return handle;
@@ -399,44 +400,61 @@ bool kisGraphicsGetDDSFileInfo(void* ddsData, size_t size, kisDDSFileInfo& info_
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-bool kisGraphicsLoadTextureDDS(const char* path, kisTextureHandle& handle_out)
+static kisTextureFormat kisGraphicsTextureFormat(kisTextureFileFormat format)
 {
-    kisFileBuffer textureFileBuffer = kisFileBufferCreate(path);
-    if(textureFileBuffer.m_data == nullptr)
+    switch(format)
+    {
+        case kisTextureFileFormat::BC1:         return kisTextureFormat::BC1_RGB;
+        case kisTextureFileFormat::BC7:         return kisTextureFormat::BC7;
+        case kisTextureFileFormat::ASTC_4x4:    return kisTextureFormat::ASTC_4x4;
+        case kisTextureFileFormat::ASTC_6x6:    return kisTextureFormat::ASTC_6x6;
+        default:
+            KIS_LOG_ASSERT(false, "Unknown .ktex format");
+            return kisTextureFormat::BC1_RGB;
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+bool kisGraphicsLoadTexture(const char* path, kisTextureHandle& handle_out)
+{
+    kisFileBuffer fileBuffer = kisFileBufferCreate(path);
+    if(fileBuffer.m_data == nullptr)
     {
         kisLogError("Could not open texture %s", path);
         return false;
     }
 
-    kisDDSFileInfo ddsFileInfo;
-    const bool bValid = kisGraphicsGetDDSFileInfo(textureFileBuffer.m_data, textureFileBuffer.m_size, ddsFileInfo);
-    if(bValid)
+    kisTextureFileView textureFile;
+    bool bLoaded = kisTextureFileParse(fileBuffer.m_data, fileBuffer.m_size, textureFile);
+    if(!bLoaded)
     {
-        KIS_LOG_ASSERT(ddsFileInfo.m_width >= 4 && ddsFileInfo.m_height >= 4, "BC texture width and height must be at least 4 pixels");
-        const void* textureData = (uint8_t*)textureFileBuffer.m_data + ddsFileInfo.m_dataOffset;
-        const size_t textureSize = textureFileBuffer.m_size - ddsFileInfo.m_dataOffset;
-
-        uint32_t widthLog2 = 0;
-        uint32_t heightLog2 = 0;
-        kisLog2(ddsFileInfo.m_width, widthLog2);
-        kisLog2(ddsFileInfo.m_height, heightLog2);
-
-        // Discard the 2 mip levels below 4 pixels wide.
-        widthLog2 -= 2;
-        heightLog2 -= 2;
-
-        uint32_t nMipsToUse = kisMin(widthLog2, heightLog2);
-        nMipsToUse = kisMin(nMipsToUse, ddsFileInfo.m_mipMapCount);
-
-        handle_out = kisGraphicsCreateTexture2D(textureData, textureSize, ddsFileInfo.m_width, ddsFileInfo.m_height, nMipsToUse, ddsFileInfo.m_format);
+        kisLogError("Could not load texture %s", path);
     }
     else
     {
-        kisLogError("Could not read dds file %s", path);
+        const kisTextureFormat format = kisGraphicsTextureFormat(textureFile.m_header->m_format);
+        bLoaded = kisVkIsTextureFormatSupported(format);
+        if(!bLoaded)
+        {
+            kisLogError("Texture %s: this GPU cannot sample its format (%u): was it built for this platform?", path, (uint32_t)textureFile.m_header->m_format);
+        }
+        else
+        {
+            const uint32_t nMips = textureFile.m_header->m_nMips;
+            uint64_t mipOffsets[k_kisTextureFileMaxMips];
+            for(uint32_t i = 0; i < nMips; ++i)
+            {
+                mipOffsets[i] = textureFile.m_mips[i].m_offset;
+            }
+
+            handle_out = kisGraphicsCreateTexture2D(fileBuffer.m_data, fileBuffer.m_size, textureFile.m_header->m_width, textureFile.m_header->m_height,
+                                                    nMips, mipOffsets, format);
+        }
     }
 
-    kisFileBufferDestroy(textureFileBuffer);
-    return bValid;
+    kisFileBufferDestroy(fileBuffer);
+    return bLoaded;
 }
 
 //--------------------------------------------------------------------------
@@ -465,7 +483,7 @@ bool kisGraphicsLoadModel(const char* path, kisModel& model_out)
         if(submesh.m_diffuseTexture[0] != '\0')
         {
             kisTextureHandle textureHandle;
-            if(kisGraphicsLoadTextureDDS(submesh.m_diffuseTexture, textureHandle))
+            if(kisGraphicsLoadTexture(submesh.m_diffuseTexture, textureHandle))
             {
                 model_out.m_textureHandles.add(textureHandle);
             }

@@ -52,6 +52,11 @@ bool kisBuilderProcessMesh(const kisBuilderContext& context, const char* sourceR
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
+bool kisBuilderProcessTexture(const kisBuilderContext& context, const char* sourceRelPath,
+                              kisArray<uint8_t>& output_out, kisBuilderErrorString& error_out);
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 bool kisBuilderProcessCopy(const kisBuilderContext& context, const char* sourceRelPath,
                            kisArray<uint8_t>& output_out, kisBuilderErrorString& error_out);
 

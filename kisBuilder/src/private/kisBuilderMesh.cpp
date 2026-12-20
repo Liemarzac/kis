@@ -10,6 +10,7 @@
 #include <float.h>
 #include <limits.h>
 #include <string.h>
+#include <unistd.h>
 
 typedef kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent kisBuilderVertex;
 
@@ -95,7 +96,8 @@ static void kisBuilderResolveTexturePath(const char* dir, const char* texturePat
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-static void kisBuilderConvertSubmesh(const aiScene* scene, const aiMesh* mesh, const char* sourceRelDir, kisArray<uint8_t>& output, kisMeshFileSubmesh& desc)
+static bool kisBuilderConvertSubmesh(const kisBuilderContext& context, const aiScene* scene, const aiMesh* mesh, const char* sourceRelDir,
+                                     kisArray<uint8_t>& output, kisMeshFileSubmesh& desc, kisBuilderErrorString& error_out)
 {
     memset(&desc, 0, sizeof(desc));
 
@@ -208,7 +210,9 @@ static void kisBuilderConvertSubmesh(const aiScene* scene, const aiMesh* mesh, c
         }
     }
 
-    // Diffuse texture of the mesh's own material, stored relative to the data folder.
+    // Diffuse texture of the mesh's own material. Whatever file the material names, its source is the
+    // .tga with the same name, and the mesh stores the path of the .ktex built from it, relative to the
+    // data folder.
     if(mesh->mMaterialIndex < scene->mNumMaterials)
     {
         const aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
@@ -218,9 +222,24 @@ static void kisBuilderConvertSubmesh(const aiScene* scene, const aiMesh* mesh, c
         {
             kisFilePathString relPath;
             kisBuilderResolveTexturePath(sourceRelDir, texturePath.C_Str(), relPath);
-            snprintf(desc.m_diffuseTexture, sizeof(desc.m_diffuseTexture), "%s", relPath.c_str());
+
+            const char* lastSlash = strrchr(relPath.c_str(), '/');
+            const char* dot = strrchr(lastSlash != nullptr ? lastSlash : relPath.c_str(), '.');
+            const int stemLength = dot != nullptr ? (int)(dot - relPath.c_str()) : (int)relPath.len();
+
+            kisFilePathString tgaRelPath;
+            tgaRelPath.concat("%.*s.tga", stemLength, relPath.c_str());
+            kisBuilderPathString tgaPath;
+            if(relPath.c_str()[0] == '/' || !kisBuilderPathJoin(context.m_sourceDir.c_str(), tgaRelPath.c_str(), tgaPath) || access(tgaPath.c_str(), F_OK) != 0)
+            {
+                error_out.concat("texture %s has no source %s in the data folder", texturePath.C_Str(), tgaRelPath.c_str());
+                return false;
+            }
+
+            snprintf(desc.m_diffuseTexture, sizeof(desc.m_diffuseTexture), "%.*s.ktex", stemLength, relPath.c_str());
         }
     }
+    return true;
 }
 
 //--------------------------------------------------------------------------
@@ -293,7 +312,11 @@ bool kisBuilderProcessMesh(const kisBuilderContext& context, const char* sourceR
         }
 
         kisMeshFileSubmesh desc;
-        kisBuilderConvertSubmesh(scene, mesh, sourceRelDir.c_str(), output_out, desc);
+        if(!kisBuilderConvertSubmesh(context, scene, mesh, sourceRelDir.c_str(), output_out, desc, error_out))
+        {
+            aiReleaseImport(scene);
+            return false;
+        }
         memcpy(output_out.dataPointer() + tableOffset + iSubmesh * sizeof(kisMeshFileSubmesh), &desc, sizeof(desc));
         iSubmesh++;
     }

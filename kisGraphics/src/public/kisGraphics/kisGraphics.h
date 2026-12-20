@@ -35,7 +35,7 @@ void kisGraphicsDestroyMesh(kisMeshHandle meshHandle);
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-kisTextureHandle kisGraphicsCreateTexture2D(const void* data, size_t size, uint32_t width, uint32_t height, uint32_t mipLevels, kisTextureFormat format);
+kisTextureHandle kisGraphicsCreateTexture2D(const void* data, size_t size, uint32_t width, uint32_t height, uint32_t mipLevels, const uint64_t* mipOffsets, kisTextureFormat format);
 void kisGraphicsDestroyTexture(kisTextureHandle textureHandle);
 
 //--------------------------------------------------------------------------
@@ -51,10 +51,10 @@ kisMeshInstance& kisGraphicsGetMeshInstance(kisMeshInstanceHandle meshInstanceHa
 bool kisGraphicsGetDDSFileInfo(void* ddsData, size_t size, kisDDSFileInfo& info_out);
 
 //--------------------------------------------------------------------------
-// Loads a block-compressed .dds texture, path relative to the data folder. Mip levels smaller than
-// 4 pixels are dropped. Returns false, and logs why, if the file is missing or not a supported .dds.
+// Loads a built .ktex texture, path relative to the data folder. Returns false, and logs why, if the
+// file is missing or invalid, or the GPU cannot sample its format.
 //--------------------------------------------------------------------------
-bool kisGraphicsLoadTextureDDS(const char* path, kisTextureHandle& handle_out);
+bool kisGraphicsLoadTexture(const char* path, kisTextureHandle& handle_out);
 
 //--------------------------------------------------------------------------
 // What kisGraphicsLoadModel creates from one .kmesh file: a mesh and an instance per submesh, and

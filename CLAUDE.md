@@ -59,14 +59,15 @@ Layering, from the bottom up:
 
 `data/` holds **source** assets. The runtime only loads **built** data produced for its platform by **kisBuilder** (`kisBuilder/`, macOS-only static library, plus the `kisBuild` command-line tool in `src/tool/`):
 
-- Processors, chosen by file extension, turn a source into an output with the same relative path: `.fbx`/`.obj` → `.kmesh` through assimp; `.dds` and `.spv` are copied. Other files (`.blend`, `.vert`, ...) are not shipped.
+- Processors, chosen by file extension, turn a source into an output with the same relative path: `.fbx`/`.obj` → `.kmesh` through assimp; `.tga` → `.ktex`; `.spv` is copied. Other files (`.blend`, `.vert`, ...) are not shipped.
+- **Source textures are always TGA** (true color or grayscale, uncompressed or RLE), never an already-compressed format: compression is lossy and done per platform. The texture processor generates the full mip chain (2x2 box filter) and compresses it according to the platform profile: BC1 (opaque) or BC7 (with alpha) on macOS, ASTC 6x6 (opaque) or 4x4 (with alpha) on iOS and the Simulator, which have no BC support. The encoders (`external/astcenc-5.7.1`, `external/bc7enc_rdo-b943862`) are compiled into kisBuilder with `-O3` even in Debug, or ASTC takes ~50x longer.
+- A mesh material's texture reference, whatever its extension, resolves to the `.tga` with the same name and is stored as the `.ktex` path; a missing `.tga` fails the mesh.
 - Each output's build key hashes the source bytes, the processor's version and the platform profile; `kisBuilder.manifest` in the output folder records the keys, so unchanged assets are skipped and outputs of deleted sources are removed. Bump a processor's version when its output changes.
-- `.kmesh` is defined and validated in `kisCore/kisMeshFile.h` (shared by the builder, the runtime and the tests). Bump `k_kisMeshFileVersion` when the layout changes.
+- `.kmesh` and `.ktex` are defined and validated in `kisCore/kisMeshFile.h` and `kisCore/kisTextureFile.h` (shared by the builder, the runtime and the tests). Bump `k_kisMeshFileVersion` / `k_kisTextureFileVersion` when a layout changes.
 - kisBuilder is the only code that links assimp; runtime code never reads source formats. It is host-only (macOS) and uses POSIX for the file system, but the same kisCore containers as the engine, and allocates through kisMem: callers must have initialized it (`kisBuild` and the editor do).
 - The game apps (`kis macOS`, `kis iOS`) depend on the `kisBuild` target and run `kisBuilder/scripts/kisBuildData.sh` as a "Build Data" Run Script phase: it builds `data/` for `PLATFORM_NAME` into the target's temp folder and copies the result into the bundle's `data/`. Xcode builds `kisBuild` for the Mac even when the app targets iOS; `kisBuild` and `kisBuilder` are built for the host architecture only (`ARCHS = $(NATIVE_ARCH_ACTUAL)`), because the vendored assimp is arm64-only.
 - The editor bundles the source `data/` and runs kisBuilder at startup, building it into the user cache folder (`…/C/com.hi.kis.kis/kis/macosx/data`), then points kisCore at the built data.
-- At runtime, `kisGraphicsLoadModel` loads a `.kmesh` and its diffuse textures into a `kisModel` (meshes, instances, textures).
-- Textures are still copied as they are: `.dds` files are BC-compressed, which MoltenVK on iOS (device and Simulator) does not support.
+- At runtime, `kisGraphicsLoadModel` loads a `.kmesh` and its diffuse `.ktex` textures into a `kisModel` (meshes, instances, textures); `kisGraphicsLoadTexture` loads one `.ktex` and fails cleanly if the GPU cannot sample its format.
 
 `kisNet/` and `kisEngineiOS/` exist but contain no source yet.
 
@@ -89,4 +90,4 @@ Layering, from the bottom up:
 
 ## Third-party code
 
-`external/` contains vendored dependencies (Eigen, glm, MoltenVK, VulkanMemoryAllocator, assimp, nng, rpmalloc, zlib, ios-cmake). Don't edit them. They are added as source or prebuilt static libraries through the Xcode project. `build/` is ignored build output.
+`external/` contains vendored dependencies (Eigen, glm, MoltenVK, VulkanMemoryAllocator, assimp, astcenc, bc7enc_rdo, nng, rpmalloc, zlib, ios-cmake). Their folder names carry the pinned version or commit. Don't edit them. They are added as source or prebuilt static libraries through the Xcode project. `build/` is ignored build output.

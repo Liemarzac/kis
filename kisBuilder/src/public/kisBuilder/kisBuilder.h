@@ -17,6 +17,16 @@ enum class kisBuilderPlatform
 };
 
 //--------------------------------------------------------------------------
+// Block compression for textures: BC1 (opaque) or BC7 (with alpha) for BC, 6x6 (opaque) or 4x4 (with
+// alpha) blocks for ASTC.
+//--------------------------------------------------------------------------
+enum class kisBuilderTextureCompression
+{
+    BC,
+    ASTC,
+};
+
+//--------------------------------------------------------------------------
 // Everything that makes a platform's output differ belongs here: the profile is hashed into every
 // asset's build key, so changing a setting rebuilds that platform's data. Bump m_version when the
 // meaning of a setting changes.
@@ -26,6 +36,7 @@ struct kisBuilderPlatformProfile
     kisBuilderPlatform m_platform;
     const char* m_name;         // Matches Xcode's PLATFORM_NAME: macosx, iphoneos, iphonesimulator.
     uint32_t m_version;
+    kisBuilderTextureCompression m_textureCompression;
 };
 
 //--------------------------------------------------------------------------

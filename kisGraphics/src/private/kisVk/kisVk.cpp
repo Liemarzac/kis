@@ -1566,7 +1566,17 @@ void kisVkDestroyMesh(uint32_t iMesh)
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-uint32_t kisVkCreateTexture2D(const void* data, size_t size, uint32_t width, uint32_t height, uint32_t mipLevels, kisTextureFormat format)
+bool kisVkIsTextureFormatSupported(kisTextureFormat format)
+{
+    VkFormatProperties properties;
+    vkGetPhysicalDeviceFormatProperties(g_kisVkInfo.m_physicalDevice, kisVkImageFormat(format), &properties);
+    return (properties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT) != 0;
+}
+
+//--------------------------------------------------------------------------
+// mipOffsets[i] is where mip i starts in data. Mips are tightly packed rows of blocks.
+//--------------------------------------------------------------------------
+uint32_t kisVkCreateTexture2D(const void* data, size_t size, uint32_t width, uint32_t height, uint32_t mipLevels, const uint64_t* mipOffsets, kisTextureFormat format)
 {
     // Create staging buffer.
     VkBuffer stagingBuffer;
@@ -1653,19 +1663,16 @@ uint32_t kisVkCreateTexture2D(const void* data, size_t size, uint32_t width, uin
     vkCmdPipelineBarrier(g_kisVkInfo.m_cmdBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &imgMemBarrier);
 
     VkBufferImageCopy copyRegions[16];
-    VkDeviceSize bufferOffset = 0;
     uint32_t mipWidth = width;
     uint32_t mipHeight = height;
     for(uint32_t iLevel = 0; iLevel < mipLevels; iLevel++)
     {
         KIS_ASSERT(iLevel < KIS_ARRAY_COUNT(copyRegions));
-
-        const size_t mipSize = kisGraphicsImageSize2D(mipWidth, mipHeight, format);
-        KIS_ASSERT(bufferOffset + mipSize <= size);
+        KIS_ASSERT(mipOffsets[iLevel] < size);
 
         copyRegions[iLevel] = {
-            .bufferOffset = bufferOffset,
-            .bufferRowLength = mipWidth,
+            .bufferOffset = mipOffsets[iLevel],
+            .bufferRowLength = 0,       // Tightly packed.
             .imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
             .imageSubresource.mipLevel = iLevel,
             .imageSubresource.layerCount = 1,
@@ -1674,9 +1681,8 @@ uint32_t kisVkCreateTexture2D(const void* data, size_t size, uint32_t width, uin
             .imageExtent.depth = 1,
         };
 
-        bufferOffset += mipSize;
-        mipWidth >>= 1;
-        mipHeight >>= 1;
+        mipWidth = kisMax(mipWidth >> 1, (uint32_t)1);
+        mipHeight = kisMax(mipHeight >> 1, (uint32_t)1);
     }
 
     vkCmdCopyBufferToImage(g_kisVkInfo.m_cmdBuffer, stagingBuffer, image.m_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipLevels, copyRegions);

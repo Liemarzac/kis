@@ -21,7 +21,8 @@ void kisVkDestroyMesh(uint32_t iMesh);
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-uint32_t kisVkCreateTexture2D(const void* data, size_t size, uint32_t width, uint32_t height, uint32_t mipLevels, kisTextureFormat format);
+uint32_t kisVkCreateTexture2D(const void* data, size_t size, uint32_t width, uint32_t height, uint32_t mipLevels, const uint64_t* mipOffsets, kisTextureFormat format);
+bool kisVkIsTextureFormatSupported(kisTextureFormat format);
 void kisVkDestroyTexture2D(uint32_t iImage);
 
 //--------------------------------------------------------------------------

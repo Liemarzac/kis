@@ -5,6 +5,7 @@
 #include <kisCore/kisHash.h>
 #include <kisCore/kisMem.h>
 #include <kisCore/kisMeshFile.h>
+#include <kisCore/kisTextureFile.h>
 
 #include <dirent.h>
 #include <errno.h>
@@ -20,14 +21,16 @@
 //--------------------------------------------------------------------------
 static const kisBuilderPlatformProfile k_kisBuilderPlatforms[] =
 {
-    { kisBuilderPlatform::macOS,        "macosx",          1 },
-    { kisBuilderPlatform::iOS,          "iphoneos",        1 },
-    { kisBuilderPlatform::iOSSimulator, "iphonesimulator", 1 },
+    // MoltenVK on iOS has no BC formats, the Simulator included.
+    { kisBuilderPlatform::macOS,        "macosx",          1, kisBuilderTextureCompression::BC },
+    { kisBuilderPlatform::iOS,          "iphoneos",        1, kisBuilderTextureCompression::ASTC },
+    { kisBuilderPlatform::iOSSimulator, "iphonesimulator", 1, kisBuilderTextureCompression::ASTC },
 };
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-static const uint32_t k_kisBuilderMeshProcessorVersion = 1;
+static const uint32_t k_kisBuilderMeshProcessorVersion = 2;     // 2: texture references point at .ktex outputs.
+static const uint32_t k_kisBuilderTextureProcessorVersion = 1;
 static const uint32_t k_kisBuilderCopyProcessorVersion = 1;
 
 static const kisBuilderProcessor k_kisBuilderProcessors[] =
@@ -35,9 +38,11 @@ static const kisBuilderProcessor k_kisBuilderProcessors[] =
     // The .kmesh format version is part of the processor version, so a format change rebuilds every mesh.
     { "mesh", (k_kisMeshFileVersion << 16) | k_kisBuilderMeshProcessorVersion, { ".fbx", ".obj" }, ".kmesh", kisBuilderProcessMesh },
 
-    // Files the runtime already reads as they are. Textures move to their own processor in step 3,
-    // and shaders when compile.sh moves into the builder.
-    { "copy", k_kisBuilderCopyProcessorVersion, { ".dds", ".spv" }, nullptr, kisBuilderProcessCopy },
+    // The .ktex format version is part of the processor version, so a format change rebuilds every texture.
+    { "texture", (k_kisTextureFileVersion << 16) | k_kisBuilderTextureProcessorVersion, { ".tga" }, ".ktex", kisBuilderProcessTexture },
+
+    // Files the runtime reads as they are. Shaders get their own processor when compile.sh moves into the builder.
+    { "copy", k_kisBuilderCopyProcessorVersion, { ".spv" }, nullptr, kisBuilderProcessCopy },
 };
 
 static const char* k_kisBuilderManifestName = "kisBuilder.manifest";
@@ -498,6 +503,7 @@ static kisBuilderResult kisBuilderBuildInto(const kisBuilderPlatformProfile& pla
         hash.add(processor->m_version);
         hash.add(platform.m_name);
         hash.add(platform.m_version);
+        hash.add((uint32_t)platform.m_textureCompression);
         hash.add(sourceRelPath.c_str());
         hash.add(sourceBytes.dataPointer(), sourceBytes.num());
         entry.m_key = hash.m_value;
