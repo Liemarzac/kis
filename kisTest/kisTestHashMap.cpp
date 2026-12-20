@@ -43,3 +43,24 @@ TEST(FixedHashMap, Simple)
 }
 
 
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+TEST(FixedHashMap, FindMissingKey)
+{
+    kisFixedHashMap<uint32_t, uint32_t, 16, hashFuncQuarter> map;
+    TEST_FALSE(map.find(3).isValid());
+
+    map.add(3).getValue() = 30;
+    map.add(7).getValue() = 70;     // Same bucket as 3.
+
+    auto found = map.find(7);
+    TEST_TRUE(found.isValid());
+    TEST_TRUE(found.isValid() && found.getValue() == 70);
+
+    TEST_FALSE(map.find(4).isValid());      // Same bucket, not in the map.
+    TEST_FALSE(map.find(100).isValid());    // Empty bucket.
+
+    map.remove(3);
+    TEST_FALSE(map.find(3).isValid());
+    TEST_TRUE(map.find(7).isValid());
+}

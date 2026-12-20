@@ -3,6 +3,9 @@
 #include "kisCore.h"
 #include "kisMem.h"
 
+#include <new>
+#include <string.h>
+
 #if defined(DEBUG)
 #include "kisStringANSIStatic.h"
 #endif
@@ -99,6 +102,10 @@ public:
         deallocate();
     }
 
+    // The elements are owned: copying would free them twice.
+    kisArray(const kisArray&) = delete;
+    kisArray& operator=(const kisArray&) = delete;
+
     void add(const T& elem)
     {
         fit(m_nElements + 1);
@@ -109,13 +116,52 @@ public:
     T& add()
     {
         fit(m_nElements + 1);
+        new(m_elements + m_nElements) T();
         m_nElements++;
         return m_elements[m_nElements - 1];
     }
 
+    //--------------------------------------------------------------------------
+    // Appends count elements copied from elems. T must be trivially copyable.
+    //--------------------------------------------------------------------------
+    void add(const T* elems, uint32_t count)
+    {
+        fit(m_nElements + count);
+        if(count > 0)
+        {
+            memcpy(m_elements + m_nElements, elems, count * sizeof(T));
+        }
+        m_nElements += count;
+    }
+
+    //--------------------------------------------------------------------------
+    // Grows or shrinks to num elements. New elements are value-initialized (zero for plain data).
+    //--------------------------------------------------------------------------
+    void resize(uint32_t num)
+    {
+        fit(num);
+        for(uint32_t i = m_nElements; i < num; i++)
+        {
+            new(m_elements + i) T();
+        }
+        for(uint32_t i = num; i < m_nElements; i++)
+        {
+            m_elements[i].~T();
+        }
+        m_nElements = num;
+    }
+
+    //--------------------------------------------------------------------------
+    // Allocates room for at least num elements without adding any.
+    //--------------------------------------------------------------------------
+    void reserve(uint32_t num)
+    {
+        fit(num);
+    }
+
     void empty()
     {
-        for(int i = 0; i < m_nElements; i++)
+        for(uint32_t i = 0; i < m_nElements; i++)
         {
             m_elements[i].~T();
         }
@@ -144,6 +190,11 @@ public:
     }
 
     T* dataPointer()
+    {
+        return m_elements;
+    }
+
+    const T* dataPointer() const
     {
         return m_elements;
     }
@@ -200,8 +251,13 @@ private:
 
     void fit(uint32_t num)
     {
+        if(num <= m_capacity)
+        {
+            return;
+        }
+
         uint32_t newCapacity = kisMax((uint32_t)1, m_capacity);
-        while(num >= newCapacity)
+        while(num > newCapacity)
         {
             newCapacity *= 2;
         }

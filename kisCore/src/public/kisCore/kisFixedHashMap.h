@@ -354,5 +354,6 @@ Value& kisFixedHashMap<Key, Value, Capacity, HashFunc>::Iterator::getValue() con
 template<typename Key, typename Value, uint32_t Capacity, uint32_t (*HashFunc)(Key)>
 bool kisFixedHashMap<Key, Value, Capacity, HashFunc>::Iterator::isValid() const
 {
-    return m_iEntry != kisFixedHashMap::m_iSentinelUsedList;
+    // -1 is what find returns for a missing key; entries 0 and 1 are the list sentinels.
+    return m_iEntry >= 2;
 }
