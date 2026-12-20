@@ -63,7 +63,10 @@ Layering, from the bottom up:
 - Each output's build key hashes the source bytes, the processor's version and the platform profile; `kisBuilder.manifest` in the output folder records the keys, so unchanged assets are skipped and outputs of deleted sources are removed. Bump a processor's version when its output changes.
 - `.kmesh` is defined and validated in `kisCore/kisMeshFile.h` (shared by the builder, the runtime and the tests). Bump `k_kisMeshFileVersion` when the layout changes.
 - kisBuilder is the only code that links assimp; runtime code never reads source formats. It is host-only (macOS) and uses POSIX for the file system, but the same kisCore containers as the engine, and allocates through kisMem: callers must have initialized it (`kisBuild` and the editor do).
-- The editor runs kisBuilder at startup, building the bundle's `data/` into the user cache folder (`…/C/com.hi.kis.kis/kis/macosx/data`), then points kisCore at the built data.
+- The game apps (`kis macOS`, `kis iOS`) depend on the `kisBuild` target and run `kisBuilder/scripts/kisBuildData.sh` as a "Build Data" Run Script phase: it builds `data/` for `PLATFORM_NAME` into the target's temp folder and copies the result into the bundle's `data/`. Xcode builds `kisBuild` for the Mac even when the app targets iOS; `kisBuild` and `kisBuilder` are built for the host architecture only (`ARCHS = $(NATIVE_ARCH_ACTUAL)`), because the vendored assimp is arm64-only.
+- The editor bundles the source `data/` and runs kisBuilder at startup, building it into the user cache folder (`…/C/com.hi.kis.kis/kis/macosx/data`), then points kisCore at the built data.
+- At runtime, `kisGraphicsLoadModel` loads a `.kmesh` and its diffuse textures into a `kisModel` (meshes, instances, textures).
+- Textures are still copied as they are: `.dds` files are BC-compressed, which MoltenVK on iOS (device and Simulator) does not support.
 
 `kisNet/` and `kisEngineiOS/` exist but contain no source yet.
 

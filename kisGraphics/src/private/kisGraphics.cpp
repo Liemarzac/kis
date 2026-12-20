@@ -7,6 +7,7 @@
 #include "kisMem.h"
 
 #include <kisCore/kisFile.h>
+#include <kisCore/kisMeshFile.h>
 
 #include <string.h>
 
@@ -436,4 +437,76 @@ bool kisGraphicsLoadTextureDDS(const char* path, kisTextureHandle& handle_out)
 
     kisFileBufferDestroy(textureFileBuffer);
     return bValid;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+bool kisGraphicsLoadModel(const char* path, kisModel& model_out)
+{
+    kisFileBuffer fileBuffer = kisFileBufferCreate(path);
+    if(fileBuffer.m_data == nullptr)
+    {
+        kisLogError("Could not open mesh %s", path);
+        return false;
+    }
+
+    kisMeshFileView meshFile;
+    if(!kisMeshFileParse(fileBuffer.m_data, fileBuffer.m_size, sizeof(kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent), meshFile))
+    {
+        kisLogError("Could not load mesh %s", path);
+        kisFileBufferDestroy(fileBuffer);
+        return false;
+    }
+
+    for(uint32_t iSubmesh = 0; iSubmesh < meshFile.m_header->m_nSubmeshes; ++iSubmesh)
+    {
+        const kisMeshFileSubmesh& submesh = meshFile.m_submeshes[iSubmesh];
+
+        if(submesh.m_diffuseTexture[0] != '\0')
+        {
+            kisTextureHandle textureHandle;
+            if(kisGraphicsLoadTextureDDS(submesh.m_diffuseTexture, textureHandle))
+            {
+                model_out.m_textureHandles.add(textureHandle);
+            }
+        }
+
+        const kisIndexBufferType indexType = submesh.m_indexType == kisMeshFileIndexType::U16 ? kisIndexBufferType::U16 : kisIndexBufferType::U32;
+        kisMeshHandle meshHandle = kisGraphicsCreateMesh((kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent*)meshFile.vertices(iSubmesh), submesh.m_nVertices,
+                                                         (void*)meshFile.indices(iSubmesh), submesh.m_nIndices, indexType);
+        model_out.m_meshHandles.add(meshHandle);
+        model_out.m_meshInstanceHandles.add(kisGraphicsAddMeshInstance(meshHandle));
+    }
+
+    kisFileBufferDestroy(fileBuffer);
+    return true;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisGraphicsDestroyModel(kisModel& model)
+{
+    for(kisMeshHandle meshHandle : model.m_meshHandles)
+    {
+        kisGraphicsDestroyMesh(meshHandle);
+    }
+
+    for(kisTextureHandle textureHandle : model.m_textureHandles)
+    {
+        kisGraphicsDestroyTexture(textureHandle);
+    }
+
+    model.m_meshHandles.deallocate();
+    model.m_meshInstanceHandles.deallocate();
+    model.m_textureHandles.deallocate();
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisGraphicsSetModelOrientation(kisModel& model, const kisMatrix4& orientation)
+{
+    for(kisMeshInstanceHandle handle : model.m_meshInstanceHandles)
+    {
+        kisGraphicsGetMeshInstance(handle).m_orientation = orientation;
+    }
 }

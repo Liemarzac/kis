@@ -3,6 +3,7 @@
 #include "kisGraphicsShared.h"
 
 #include <kisCore/kisCore.h>
+#include <kisCore/kisArray.h>
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
@@ -54,5 +55,31 @@ bool kisGraphicsGetDDSFileInfo(void* ddsData, size_t size, kisDDSFileInfo& info_
 // 4 pixels are dropped. Returns false, and logs why, if the file is missing or not a supported .dds.
 //--------------------------------------------------------------------------
 bool kisGraphicsLoadTextureDDS(const char* path, kisTextureHandle& handle_out);
+
+//--------------------------------------------------------------------------
+// What kisGraphicsLoadModel creates from one .kmesh file: a mesh and an instance per submesh, and
+// the submeshes' diffuse textures.
+//--------------------------------------------------------------------------
+struct kisModel
+{
+    kisArray<kisMeshHandle> m_meshHandles;
+    kisArray<kisMeshInstanceHandle> m_meshInstanceHandles;
+    kisArray<kisTextureHandle> m_textureHandles;
+};
+
+//--------------------------------------------------------------------------
+// Loads a built .kmesh file, path relative to the data folder, into model_out. Returns false, and
+// logs why, if the file is missing or not a valid .kmesh; model_out is then left empty.
+//--------------------------------------------------------------------------
+bool kisGraphicsLoadModel(const char* path, kisModel& model_out);
+
+//--------------------------------------------------------------------------
+// Destroys the model's meshes and textures and empties it.
+//--------------------------------------------------------------------------
+void kisGraphicsDestroyModel(kisModel& model);
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisGraphicsSetModelOrientation(kisModel& model, const kisMatrix4& orientation);
 
 

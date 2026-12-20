@@ -8,7 +8,6 @@
 #include <kisCore/kisFixedArray.h>
 #include <kisCore/kisTime.h>
 #include <kisGraphics/kisGraphics.h>
-#include <kisCore/kisMeshFile.h>
 #include <kisBuilder/kisBuilder.h>
 
 #include <unistd.h>
@@ -17,9 +16,7 @@
 //--------------------------------------------------------------------------
 struct kisEditor
 {
-    kisArray<kisMeshHandle> m_meshHandles;
-    kisArray<kisMeshInstanceHandle> m_meshInstanceHandles;
-    kisArray<kisTextureHandle> m_textureHandles;
+    kisModel m_model;
 };
 
 //--------------------------------------------------------------------------
@@ -64,63 +61,6 @@ static bool kisEditorBuildData(const char* bundlePath, const char* builtRoot)
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-void kisEditorLoadScene(const char* path)
-{
-    kisFileBuffer fileBuffer = kisFileBufferCreate(path);
-    kisMeshFileView meshFile;
-    if(!kisMeshFileParse(fileBuffer.m_data, fileBuffer.m_size, sizeof(kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent), meshFile))
-    {
-        KIS_LOG_ASSERT(false, "Could not load mesh %s", path);
-        kisFileBufferDestroy(fileBuffer);
-        return;
-    }
-
-    for(uint32_t iSubmesh = 0; iSubmesh < meshFile.m_header->m_nSubmeshes; ++iSubmesh)
-    {
-        const kisMeshFileSubmesh& submesh = meshFile.m_submeshes[iSubmesh];
-
-        if(submesh.m_diffuseTexture[0] != '\0')
-        {
-            kisTextureHandle textureHandle;
-            if(kisGraphicsLoadTextureDDS(submesh.m_diffuseTexture, textureHandle))
-            {
-                g_kisEditor->m_textureHandles.add(textureHandle);
-            }
-        }
-
-        const kisIndexBufferType indexType = submesh.m_indexType == kisMeshFileIndexType::U16 ? kisIndexBufferType::U16 : kisIndexBufferType::U32;
-        kisMeshHandle meshHandle = kisGraphicsCreateMesh((kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent*)meshFile.vertices(iSubmesh), submesh.m_nVertices,
-                                                         (void*)meshFile.indices(iSubmesh), submesh.m_nIndices, indexType);
-        g_kisEditor->m_meshHandles.add(meshHandle);
-
-        kisMeshInstanceHandle meshInstanceHandle = kisGraphicsAddMeshInstance(meshHandle);
-        g_kisEditor->m_meshInstanceHandles.add(meshInstanceHandle);
-    }
-
-    kisFileBufferDestroy(fileBuffer);
-}
-
-//--------------------------------------------------------------------------
-//--------------------------------------------------------------------------
-void kisEditorUnloadScene()
-{
-    g_kisEditor->m_meshInstanceHandles.empty();
-
-    for(kisMeshHandle meshHandle : g_kisEditor->m_meshHandles)
-    {
-        kisGraphicsDestroyMesh(meshHandle);
-    }
-
-    for(kisTextureHandle textureHandle : g_kisEditor->m_textureHandles)
-    {
-        kisGraphicsDestroyTexture(textureHandle);
-    }
-
-    g_kisEditor->m_meshHandles.empty();
-}
-
-//--------------------------------------------------------------------------
-//--------------------------------------------------------------------------
 void kisEditorInit(const kisEditorInitParams* params)
 {
     kisFilePathString builtRoot;
@@ -139,15 +79,14 @@ void kisEditorInit(const kisEditorInitParams* params)
     KIS_MEM_SCOPE_BEGIN(kisMemTag::Editor);
 
     g_kisEditor = KIS_NEW(kisMemTag::Editor, "editor") kisEditor();
-    kisFilePathString path = "editor/plane.kmesh";
-    kisEditorLoadScene(path.c_str());
+    kisGraphicsLoadModel("editor/plane.kmesh", g_kisEditor->m_model);
 }
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 void kisEditorShutdown()
 {
-    kisEditorUnloadScene();
+    kisGraphicsDestroyModel(g_kisEditor->m_model);
 
     KIS_DELETE(g_kisEditor);
     g_kisEditor = nullptr;
@@ -168,11 +107,7 @@ void kisEditorRender()
 
     kisMatrix4 orientation = glm::rotate(kisMatrix4(1.0f), zRot, kisVec3(0.0f, 0.0f, 1.0f));
 
-    for(kisMeshInstanceHandle handle : g_kisEditor->m_meshInstanceHandles)
-    {
-        kisMeshInstance& instance = kisGraphicsGetMeshInstance(handle);
-        instance.m_orientation = orientation;
-    }
+    kisGraphicsSetModelOrientation(g_kisEditor->m_model, orientation);
 
     kisGraphicsRender();
 }
