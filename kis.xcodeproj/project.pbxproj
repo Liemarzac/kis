@@ -7,16 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		7A0B75F22AF04FFA00CD2584 /* kisMath.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A0B75F12AF04FFA00CD2584 /* kisMath.cpp */; };
 		7A0B75F82AF3038E00CD2584 /* kisVkResources.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A0B75F72AF3038E00CD2584 /* kisVkResources.cpp */; };
 		7A0B75FB2AF3040000CD2584 /* kisVkPrivate.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A0B75FA2AF3040000CD2584 /* kisVkPrivate.cpp */; };
-		7A0B76012AFCCC4B00CD2584 /* kisTime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A0B76002AFCCC4B00CD2584 /* kisTime.cpp */; };
-		7A36CA832B35F70B00A006D8 /* libkisCore_macOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5842B35F48E00A23795 /* libkisCore_macOS.a */; };
+		7A36CA832B35F70B00A006D8 /* libkisCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5842B35F48E00A23795 /* libkisCore.a */; };
 		7A36CA842B35F71200A006D8 /* libkisGraphics_macOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5A22B35F51000A23795 /* libkisGraphics_macOS.a */; };
 		7A36CA8E2B5C68A400A006D8 /* main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A36CA8D2B5C68A400A006D8 /* main.cpp */; };
-		7A36CA922B5C6CF800A006D8 /* libkisCore_macOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5842B35F48E00A23795 /* libkisCore_macOS.a */; };
+		7A36CA922B5C6CF800A006D8 /* libkisCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5842B35F48E00A23795 /* libkisCore.a */; };
 		7A36CA962B5E621100A006D8 /* kisTestHashMap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A36CA952B5E621100A006D8 /* kisTestHashMap.cpp */; };
-		7A36CA992B679C2500A006D8 /* kisHash.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A36CA982B679C2400A006D8 /* kisHash.cpp */; };
 		7A36CA9A2B679C2500A006D8 /* kisHash.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A36CA982B679C2400A006D8 /* kisHash.cpp */; };
 		7A36CA9B2B679C2500A006D8 /* kisHash.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A36CA982B679C2400A006D8 /* kisHash.cpp */; };
 		7A452D692AE4000200700DCB /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A452D682AE4000200700DCB /* AppDelegate.swift */; };
@@ -32,16 +29,13 @@
 		7A452D852AE4000200700DCB /* ShaderTypes.h in Resources */ = {isa = PBXBuildFile; fileRef = 7A452D5F2AE4000000700DCB /* ShaderTypes.h */; };
 		7A452D862AE4000200700DCB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7A452D602AE4000200700DCB /* Assets.xcassets */; };
 		7A452D872AE4000200700DCB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7A452D602AE4000200700DCB /* Assets.xcassets */; };
-		7A452D9D2AE4007C00700DCB /* kisCore.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A452D9B2AE4007C00700DCB /* kisCore.cpp */; };
 		7A452DCA2AE42AFE00700DCB /* engine.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DC92AE42AFE00700DCB /* engine.cpp */; };
 		7A452DD72AE431FF00700DCB /* libkisEngine_iOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A452DC22AE42AA600700DCB /* libkisEngine_iOS.a */; };
-		7A452DD82AE4320D00700DCB /* libkisCore_iOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A452D942AE4002E00700DCB /* libkisCore_iOS.a */; };
-		7A452DD92AE4321400700DCB /* libkisCore_iOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A452D942AE4002E00700DCB /* libkisCore_iOS.a */; };
+		7A452DD82AE4320D00700DCB /* libkisCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5842B35F48E00A23795 /* libkisCore.a */; };
+		7A452DD92AE4321400700DCB /* libkisCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5842B35F48E00A23795 /* libkisCore.a */; };
 		7A452DDA2AE4321A00700DCB /* libkisGraphics_iOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A452DA72AE400FC00700DCB /* libkisGraphics_iOS.a */; };
 		7A452DE12AE542AC00700DCB /* kisGraphics.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DDF2AE542AC00700DCB /* kisGraphics.cpp */; };
 		7A452DE92AE5437C00700DCB /* kisVk.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DE82AE5437C00700DCB /* kisVk.cpp */; };
-		7A452DEC2AE8535600700DCB /* kisFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DEB2AE8535600700DCB /* kisFile.cpp */; };
-		7A452DEF2AE854DC00700DCB /* kisMem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DEE2AE854DC00700DCB /* kisMem.cpp */; };
 		7A452DFF2AED285900700DCB /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DFE2AED285900700DCB /* Utilities.swift */; };
 		7A452E002AED285900700DCB /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DFE2AED285900700DCB /* Utilities.swift */; };
 		7A452E0B2AED443300700DCB /* data in Resources */ = {isa = PBXBuildFile; fileRef = 7A452E0A2AED443300700DCB /* data */; };
@@ -50,10 +44,8 @@
 		7A452E0F2AEE578200700DCB /* kisRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A452E0D2AEE578100700DCB /* kisRenderer.swift */; };
 		7A45BEAD2B193CB1008C0242 /* kisEditorRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A45BEAC2B193CB1008C0242 /* kisEditorRenderer.swift */; };
 		7A45BEAE2B193D6F008C0242 /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DFE2AED285900700DCB /* Utilities.swift */; };
-		7A45BEBA2B25D29F008C0242 /* kisBuffer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A45BEB92B25D29F008C0242 /* kisBuffer.cpp */; };
 		7A45BEBD2B2E317C008C0242 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A45BEBC2B2E317C008C0242 /* AppDelegate.swift */; };
 		7A5ACE722BC5E2A0006FEC53 /* rpmalloc.c in Sources */ = {isa = PBXBuildFile; fileRef = 7A5ACE712BC5E2A0006FEC53 /* rpmalloc.c */; };
-		7A5ACE732BC5E2A0006FEC53 /* rpmalloc.c in Sources */ = {isa = PBXBuildFile; fileRef = 7A5ACE712BC5E2A0006FEC53 /* rpmalloc.c */; };
 		7A5ACE742BC5E2A0006FEC53 /* rpmalloc.c in Sources */ = {isa = PBXBuildFile; fileRef = 7A5ACE712BC5E2A0006FEC53 /* rpmalloc.c */; };
 		7A8BD5792B35F48E00A23795 /* kisTime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A0B76002AFCCC4B00CD2584 /* kisTime.cpp */; };
 		7A8BD57A2B35F48E00A23795 /* kisMem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DEE2AE854DC00700DCB /* kisMem.cpp */; };
@@ -67,9 +59,9 @@
 		7A8BD59A2B35F51000A23795 /* kisGraphics.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DDF2AE542AC00700DCB /* kisGraphics.cpp */; };
 		7A8BD59B2B35F51000A23795 /* kisVkResources.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A0B75F72AF3038E00CD2584 /* kisVkResources.cpp */; };
 		7A8BD5A52B35F56200A23795 /* libkisEngine_macOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5932B35F4C000A23795 /* libkisEngine_macOS.a */; };
-		7A8BD5AA2B35F58800A23795 /* libkisCore_macOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5842B35F48E00A23795 /* libkisCore_macOS.a */; };
+		7A8BD5AA2B35F58800A23795 /* libkisCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5842B35F48E00A23795 /* libkisCore.a */; };
 		7A8BD5AB2B35F58C00A23795 /* libkisGraphics_macOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5A22B35F51000A23795 /* libkisGraphics_macOS.a */; };
-		7A8BD5AC2B35F5DA00A23795 /* libkisCore_macOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5842B35F48E00A23795 /* libkisCore_macOS.a */; };
+		7A8BD5AC2B35F5DA00A23795 /* libkisCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5842B35F48E00A23795 /* libkisCore.a */; };
 		7AB361792B126DCE00DA31E4 /* data in Resources */ = {isa = PBXBuildFile; fileRef = 7A452E0A2AED443300700DCB /* data */; };
 		7AB361952B12742100DA31E4 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 7AB361942B12742100DA31E4 /* Main.storyboard */; };
 		7AB361972B12744800DA31E4 /* EditorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB361962B12744800DA31E4 /* EditorViewController.swift */; };
@@ -83,7 +75,7 @@
 			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 7A8BD5772B35F48E00A23795;
-			remoteInfo = kisCore_macOS;
+			remoteInfo = kisCore;
 		};
 		7A36CA812B35F70300A006D8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -97,20 +89,20 @@
 			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 7A8BD5772B35F48E00A23795;
-			remoteInfo = kisCore_macOS;
+			remoteInfo = kisCore;
 		};
 		7A452DCE2AE430B200700DCB /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 7A452D932AE4002E00700DCB;
+			remoteGlobalIDString = 7A8BD5772B35F48E00A23795;
 			remoteInfo = kisCore;
 		};
 		7A452DD02AE430CA00700DCB /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 7A452D932AE4002E00700DCB;
+			remoteGlobalIDString = 7A8BD5772B35F48E00A23795;
 			remoteInfo = kisCore;
 		};
 		7A452DD22AE430CA00700DCB /* PBXContainerItemProxy */ = {
@@ -153,14 +145,14 @@
 			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 7A8BD5772B35F48E00A23795;
-			remoteInfo = kisCore_macOS;
+			remoteInfo = kisCore;
 		};
 		7A8BD5AD2B35F5E000A23795 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 7A8BD5772B35F48E00A23795;
-			remoteInfo = kisCore_macOS;
+			remoteInfo = kisCore;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -173,15 +165,6 @@
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 1;
-		};
-		7A452D922AE4002E00700DCB /* CopyFiles */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "include/$(PRODUCT_NAME)";
-			dstSubfolderSpec = 16;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 		7A452DA52AE400FC00700DCB /* CopyFiles */ = {
 			isa = PBXCopyFilesBuildPhase;
@@ -272,7 +255,6 @@
 		7A452D7A2AE4000200700DCB /* GameViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViewController.swift; sourceTree = "<group>"; };
 		7A452D7D2AE4000200700DCB /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		7A452D7F2AE4000200700DCB /* kis_macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = kis_macOS.entitlements; sourceTree = "<group>"; };
-		7A452D942AE4002E00700DCB /* libkisCore_iOS.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libkisCore_iOS.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A452D9B2AE4007C00700DCB /* kisCore.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisCore.cpp; path = src/private/kisCore.cpp; sourceTree = "<group>"; };
 		7A452D9F2AE4008C00700DCB /* kisStringANSIStatic.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisStringANSIStatic.h; path = src/public/kisCore/kisStringANSIStatic.h; sourceTree = "<group>"; };
 		7A452DA12AE4008C00700DCB /* kisCore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisCore.h; path = src/public/kisCore/kisCore.h; sourceTree = "<group>"; };
@@ -302,7 +284,7 @@
 		7A5ACE712BC5E2A0006FEC53 /* rpmalloc.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = rpmalloc.c; path = external/rpmalloc/rpmalloc/rpmalloc.c; sourceTree = SOURCE_ROOT; };
 		7A5ACE752BC5E2BF006FEC53 /* rpmalloc.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = rpmalloc.h; path = external/rpmalloc/rpmalloc/rpmalloc.h; sourceTree = SOURCE_ROOT; };
 		7A5ACE782BD42474006FEC53 /* kisFlagSet.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = kisFlagSet.h; path = src/public/kisCore/kisFlagSet.h; sourceTree = "<group>"; };
-		7A8BD5842B35F48E00A23795 /* libkisCore_macOS.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libkisCore_macOS.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A8BD5842B35F48E00A23795 /* libkisCore.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libkisCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A8BD5932B35F4C000A23795 /* libkisEngine_macOS.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libkisEngine_macOS.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A8BD5A22B35F51000A23795 /* libkisGraphics_macOS.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libkisGraphics_macOS.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		7AB3617E2B126DCE00DA31E4 /* kis Editor macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "kis Editor macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -319,7 +301,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7A36CA922B5C6CF800A006D8 /* libkisCore_macOS.a in Frameworks */,
+				7A36CA922B5C6CF800A006D8 /* libkisCore.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -339,18 +321,11 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		7A452D912AE4002E00700DCB /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		7A452DA42AE400FC00700DCB /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7A452DD82AE4320D00700DCB /* libkisCore_iOS.a in Frameworks */,
+				7A452DD82AE4320D00700DCB /* libkisCore.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -359,7 +334,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7A452DDA2AE4321A00700DCB /* libkisGraphics_iOS.a in Frameworks */,
-				7A452DD92AE4321400700DCB /* libkisCore_iOS.a in Frameworks */,
+				7A452DD92AE4321400700DCB /* libkisCore.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -374,7 +349,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7A8BD5AA2B35F58800A23795 /* libkisCore_macOS.a in Frameworks */,
+				7A8BD5AA2B35F58800A23795 /* libkisCore.a in Frameworks */,
 				7A8BD5AB2B35F58C00A23795 /* libkisGraphics_macOS.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -383,7 +358,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7A8BD5AC2B35F5DA00A23795 /* libkisCore_macOS.a in Frameworks */,
+				7A8BD5AC2B35F5DA00A23795 /* libkisCore.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -399,7 +374,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7A36CA832B35F70B00A006D8 /* libkisCore_macOS.a in Frameworks */,
+				7A36CA832B35F70B00A006D8 /* libkisCore.a in Frameworks */,
 				7A36CA842B35F71200A006D8 /* libkisGraphics_macOS.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -452,12 +427,11 @@
 			children = (
 				7A452D652AE4000200700DCB /* kis.app */,
 				7A452D762AE4000200700DCB /* kis.app */,
-				7A452D942AE4002E00700DCB /* libkisCore_iOS.a */,
 				7A452DA72AE400FC00700DCB /* libkisGraphics_iOS.a */,
 				7A452DC22AE42AA600700DCB /* libkisEngine_iOS.a */,
 				7AB3617E2B126DCE00DA31E4 /* kis Editor macOS.app */,
 				7AB361AE2B16A56000DA31E4 /* libkisEditor.a */,
-				7A8BD5842B35F48E00A23795 /* libkisCore_macOS.a */,
+				7A8BD5842B35F48E00A23795 /* libkisCore.a */,
 				7A8BD5932B35F4C000A23795 /* libkisEngine_macOS.a */,
 				7A8BD5A22B35F51000A23795 /* libkisGraphics_macOS.a */,
 				7A36CA8B2B5C68A400A006D8 /* kisTest */,
@@ -646,23 +620,6 @@
 			productReference = 7A452D762AE4000200700DCB /* kis.app */;
 			productType = "com.apple.product-type.application";
 		};
-		7A452D932AE4002E00700DCB /* kisCore_iOS */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 7A452D982AE4002E00700DCB /* Build configuration list for PBXNativeTarget "kisCore_iOS" */;
-			buildPhases = (
-				7A452D902AE4002E00700DCB /* Sources */,
-				7A452D912AE4002E00700DCB /* Frameworks */,
-				7A452D922AE4002E00700DCB /* CopyFiles */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = kisCore_iOS;
-			productName = kisCore;
-			productReference = 7A452D942AE4002E00700DCB /* libkisCore_iOS.a */;
-			productType = "com.apple.product-type.library.static";
-		};
 		7A452DA62AE400FC00700DCB /* kisGraphics_iOS */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7A452DAB2AE400FC00700DCB /* Build configuration list for PBXNativeTarget "kisGraphics_iOS" */;
@@ -700,9 +657,9 @@
 			productReference = 7A452DC22AE42AA600700DCB /* libkisEngine_iOS.a */;
 			productType = "com.apple.product-type.library.static";
 		};
-		7A8BD5772B35F48E00A23795 /* kisCore_macOS */ = {
+		7A8BD5772B35F48E00A23795 /* kisCore */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 7A8BD5812B35F48E00A23795 /* Build configuration list for PBXNativeTarget "kisCore_macOS" */;
+			buildConfigurationList = 7A8BD5812B35F48E00A23795 /* Build configuration list for PBXNativeTarget "kisCore" */;
 			buildPhases = (
 				7A8BD5782B35F48E00A23795 /* Sources */,
 				7A8BD57F2B35F48E00A23795 /* Frameworks */,
@@ -712,9 +669,9 @@
 			);
 			dependencies = (
 			);
-			name = kisCore_macOS;
+			name = kisCore;
 			productName = kisCore;
-			productReference = 7A8BD5842B35F48E00A23795 /* libkisCore_macOS.a */;
+			productReference = 7A8BD5842B35F48E00A23795 /* libkisCore.a */;
 			productType = "com.apple.product-type.library.static";
 		};
 		7A8BD5852B35F4C000A23795 /* kisEngine_macOS */ = {
@@ -810,10 +767,6 @@
 					7A452D752AE4000200700DCB = {
 						CreatedOnToolsVersion = 14.3;
 					};
-					7A452D932AE4002E00700DCB = {
-						CreatedOnToolsVersion = 14.3;
-						LastSwiftMigration = 1430;
-					};
 					7A452DA62AE400FC00700DCB = {
 						CreatedOnToolsVersion = 14.3;
 					};
@@ -837,12 +790,11 @@
 			targets = (
 				7A452D642AE4000200700DCB /* kis iOS */,
 				7A452D752AE4000200700DCB /* kis macOS */,
-				7A452D932AE4002E00700DCB /* kisCore_iOS */,
 				7A452DA62AE400FC00700DCB /* kisGraphics_iOS */,
 				7A452DC12AE42AA600700DCB /* kisEngine_iOS */,
 				7AB3616A2B126DCE00DA31E4 /* kis Editor macOS */,
 				7AB361A02B16A56000DA31E4 /* kisEditor */,
-				7A8BD5772B35F48E00A23795 /* kisCore_macOS */,
+				7A8BD5772B35F48E00A23795 /* kisCore */,
 				7A8BD5852B35F4C000A23795 /* kisEngine_macOS */,
 				7A8BD5942B35F51000A23795 /* kisGraphics_macOS */,
 				7A36CA8A2B5C68A400A006D8 /* kisTest */,
@@ -918,21 +870,6 @@
 				7A452E002AED285900700DCB /* Utilities.swift in Sources */,
 				7A452E0F2AEE578200700DCB /* kisRenderer.swift in Sources */,
 				7A452D792AE4000200700DCB /* AppDelegate.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7A452D902AE4002E00700DCB /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				7A0B76012AFCCC4B00CD2584 /* kisTime.cpp in Sources */,
-				7A452DEF2AE854DC00700DCB /* kisMem.cpp in Sources */,
-				7A452D9D2AE4007C00700DCB /* kisCore.cpp in Sources */,
-				7A36CA992B679C2500A006D8 /* kisHash.cpp in Sources */,
-				7A45BEBA2B25D29F008C0242 /* kisBuffer.cpp in Sources */,
-				7A5ACE732BC5E2A0006FEC53 /* rpmalloc.c in Sources */,
-				7A452DEC2AE8535600700DCB /* kisFile.cpp in Sources */,
-				7A0B75F22AF04FFA00CD2584 /* kisMath.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1013,7 +950,7 @@
 /* Begin PBXTargetDependency section */
 		7A36CA802B35F6FB00A006D8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 7A8BD5772B35F48E00A23795 /* kisCore_macOS */;
+			target = 7A8BD5772B35F48E00A23795 /* kisCore */;
 			targetProxy = 7A36CA7F2B35F6FB00A006D8 /* PBXContainerItemProxy */;
 		};
 		7A36CA822B35F70300A006D8 /* PBXTargetDependency */ = {
@@ -1023,17 +960,17 @@
 		};
 		7A36CA942B5C6D0800A006D8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 7A8BD5772B35F48E00A23795 /* kisCore_macOS */;
+			target = 7A8BD5772B35F48E00A23795 /* kisCore */;
 			targetProxy = 7A36CA932B5C6D0800A006D8 /* PBXContainerItemProxy */;
 		};
 		7A452DCF2AE430B200700DCB /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 7A452D932AE4002E00700DCB /* kisCore_iOS */;
+			target = 7A8BD5772B35F48E00A23795 /* kisCore */;
 			targetProxy = 7A452DCE2AE430B200700DCB /* PBXContainerItemProxy */;
 		};
 		7A452DD12AE430CA00700DCB /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 7A452D932AE4002E00700DCB /* kisCore_iOS */;
+			target = 7A8BD5772B35F48E00A23795 /* kisCore */;
 			targetProxy = 7A452DD02AE430CA00700DCB /* PBXContainerItemProxy */;
 		};
 		7A452DD32AE430CA00700DCB /* PBXTargetDependency */ = {
@@ -1063,12 +1000,12 @@
 		};
 		7A8BD5A92B35F58000A23795 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 7A8BD5772B35F48E00A23795 /* kisCore_macOS */;
+			target = 7A8BD5772B35F48E00A23795 /* kisCore */;
 			targetProxy = 7A8BD5A82B35F58000A23795 /* PBXContainerItemProxy */;
 		};
 		7A8BD5AE2B35F5E000A23795 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 7A8BD5772B35F48E00A23795 /* kisCore_macOS */;
+			target = 7A8BD5772B35F48E00A23795 /* kisCore */;
 			targetProxy = 7A8BD5AD2B35F5E000A23795 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -1389,46 +1326,6 @@
 			};
 			name = Release;
 		};
-		7A452D992AE4002E00700DCB /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 7LMD5965ZQ;
-				HEADER_SEARCH_PATHS = (
-					external/rpmalloc,
-					"${inherited}",
-				);
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		7A452D9A2AE4002E00700DCB /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 7LMD5965ZQ;
-				HEADER_SEARCH_PATHS = (
-					external/rpmalloc,
-					"${inherited}",
-				);
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
 		7A452DAC2AE400FC00700DCB /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1516,6 +1413,9 @@
 		7A8BD5822B35F48E00A23795 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 7LMD5965ZQ;
@@ -1535,6 +1435,9 @@
 		7A8BD5832B35F48E00A23795 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 7LMD5965ZQ;
@@ -1785,15 +1688,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		7A452D982AE4002E00700DCB /* Build configuration list for PBXNativeTarget "kisCore_iOS" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				7A452D992AE4002E00700DCB /* Debug */,
-				7A452D9A2AE4002E00700DCB /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		7A452DAB2AE400FC00700DCB /* Build configuration list for PBXNativeTarget "kisGraphics_iOS" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -1812,7 +1706,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		7A8BD5812B35F48E00A23795 /* Build configuration list for PBXNativeTarget "kisCore_macOS" */ = {
+		7A8BD5812B35F48E00A23795 /* Build configuration list for PBXNativeTarget "kisCore" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				7A8BD5822B35F48E00A23795 /* Debug */,
