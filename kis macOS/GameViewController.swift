@@ -40,6 +40,14 @@ class GameViewController: NSViewController {
             return
         }
 
+        // MoltenVK sizes the Vulkan surface from the layer's bounds × contentsScale. Here the layer still
+        // has the default scale of 1 while MTKView already sizes its drawable for the backing screen
+        // (e.g. 2× on Retina), so the swapchain would be created at half resolution and only fill a
+        // quarter of the view until the window is resized.
+        if mtkView.bounds.width > 0 {
+            layer.contentsScale = mtkView.drawableSize.width / mtkView.bounds.width
+        }
+
         engineParams.pointee.m_metalLayer = UnsafeRawPointer(Unmanaged.passUnretained(layer).toOpaque())
 
         var dataPath : String
