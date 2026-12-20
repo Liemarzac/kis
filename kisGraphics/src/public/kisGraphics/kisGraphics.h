@@ -49,4 +49,10 @@ kisMeshInstance& kisGraphicsGetMeshInstance(kisMeshInstanceHandle meshInstanceHa
 //--------------------------------------------------------------------------
 bool kisGraphicsGetDDSFileInfo(void* ddsData, size_t size, kisDDSFileInfo& info_out);
 
+//--------------------------------------------------------------------------
+// Loads a block-compressed .dds texture, path relative to the data folder. Mip levels smaller than
+// 4 pixels are dropped. Returns false, and logs why, if the file is missing or not a supported .dds.
+//--------------------------------------------------------------------------
+bool kisGraphicsLoadTextureDDS(const char* path, kisTextureHandle& handle_out);
+
 

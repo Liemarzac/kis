@@ -6,6 +6,8 @@
 
 #include "kisMem.h"
 
+#include <kisCore/kisFile.h>
+
 #include <string.h>
 
 //--------------------------------------------------------------------------
@@ -393,3 +395,45 @@ bool kisGraphicsGetDDSFileInfo(void* ddsData, size_t size, kisDDSFileInfo& info_
     return true;
 }
 
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+bool kisGraphicsLoadTextureDDS(const char* path, kisTextureHandle& handle_out)
+{
+    kisFileBuffer textureFileBuffer = kisFileBufferCreate(path);
+    if(textureFileBuffer.m_data == nullptr)
+    {
+        kisLogError("Could not open texture %s", path);
+        return false;
+    }
+
+    kisDDSFileInfo ddsFileInfo;
+    const bool bValid = kisGraphicsGetDDSFileInfo(textureFileBuffer.m_data, textureFileBuffer.m_size, ddsFileInfo);
+    if(bValid)
+    {
+        KIS_LOG_ASSERT(ddsFileInfo.m_width >= 4 && ddsFileInfo.m_height >= 4, "BC texture width and height must be at least 4 pixels");
+        const void* textureData = (uint8_t*)textureFileBuffer.m_data + ddsFileInfo.m_dataOffset;
+        const size_t textureSize = textureFileBuffer.m_size - ddsFileInfo.m_dataOffset;
+
+        uint32_t widthLog2 = 0;
+        uint32_t heightLog2 = 0;
+        kisLog2(ddsFileInfo.m_width, widthLog2);
+        kisLog2(ddsFileInfo.m_height, heightLog2);
+
+        // Discard the 2 mip levels below 4 pixels wide.
+        widthLog2 -= 2;
+        heightLog2 -= 2;
+
+        uint32_t nMipsToUse = kisMin(widthLog2, heightLog2);
+        nMipsToUse = kisMin(nMipsToUse, ddsFileInfo.m_mipMapCount);
+
+        handle_out = kisGraphicsCreateTexture2D(textureData, textureSize, ddsFileInfo.m_width, ddsFileInfo.m_height, nMipsToUse, ddsFileInfo.m_format);
+    }
+    else
+    {
+        kisLogError("Could not read dds file %s", path);
+    }
+
+    kisFileBufferDestroy(textureFileBuffer);
+    return bValid;
+}

@@ -14,7 +14,7 @@ Everything builds through `kis.xcodeproj`; there is no CMake or Makefile for the
 xcodebuild -list -project kis.xcodeproj
 ```
 
-Build a scheme (for example `kisTest`, `kisEditor`, `kis macOS`, `kisCore_macOS`):
+Build a scheme (for example `kisTest`, `kisEditor`, `kis macOS`, `kisBuild`):
 
 ```bash
 xcodebuild -project kis.xcodeproj -scheme kisTest -configuration Debug build
@@ -29,6 +29,7 @@ Run the unit tests: `kisTest` is a command-line executable, not an XCTest bundle
 - Tests use the bundled UnitCpp header (`kisTest/UnitCpp/UnitCpp.h`): `TEST(Group, Name) { TEST_EQUAL(...); TEST_TRUE(...); }`.
 - `kisTest/main.cpp` runs every test. To run one group, temporarily change it to `run_tests("Group")`.
 - **A new test `.cpp` must also be added to the `kisTest` target in `kis.xcodeproj/project.pbxproj`**, or it is not compiled.
+- `kisTest/main.cpp` initializes kisMem and opens the `Core` memory scope around the tests; closing it asserts that the tests freed everything.
 - A failing `KIS_ASSERT` raises `SIGTRAP`, so under a debugger it stops there and outside one it crashes the test run.
 
 Shaders: GLSL sources are compiled to SPIR-V by hand with `glslc`, and the `.spv` files are committed:
@@ -37,26 +38,51 @@ Shaders: GLSL sources are compiled to SPIR-V by hand with `glslc`, and the `.spv
 cd data/triangle && ./compile.sh
 ```
 
+Build the runtime data for a platform with the `kisBuild` tool (build the `kisBuild` scheme first). `--platform` takes Xcode's `PLATFORM_NAME`: `macosx`, `iphoneos` or `iphonesimulator`. Unchanged assets are skipped; `--force` rebuilds everything.
+
+```bash
+kisBuild --source data --output /tmp/kis-built/macosx/data --platform macosx
+```
+
 ## Architecture
 
-Modules each have their own library target per platform (`_macOS` / `_iOS`), with headers in `src/public/<Module>/` and implementation in `src/private/`. Includes are written as `<kisCore/kisX.h>`, resolved through each target's `HEADER_SEARCH_PATHS`.
+Each module is one library target that builds for macOS, iOS and the iOS Simulator (`SUPPORTED_PLATFORMS`), with headers in `src/public/<Module>/` and implementation in `src/private/`. Includes are written as `<kisCore/kisX.h>`, resolved through each target's `HEADER_SEARCH_PATHS`. A static library target bundles the libraries it links into its own archive, so a library that the app links through another one should be a build dependency only, not linked twice.
 
 Layering, from the bottom up:
 
 - **kisCore**: logging, asserts, memory, file IO, hashing, time, math, and fixed-capacity containers (`kisFixedArray`, `kisFixedHashMap`, `kisFixedStack`, `kisStaticArray`, `kisStringANSIStatic`, ...). Shared macros and helpers are in `kisCoreShared.h`.
 - **kisGraphics**: the renderer. The public API (`kisGraphics.h`) is handle-based (`kisMeshHandle`, `kisTextureHandle`, `kisMeshInstanceHandle`). The Vulkan backend is in `src/private/kisVk/` and uses VulkanMemoryAllocator.
-- **kisEngine** (game) and **kisEditor** (editor, imports assets with assimp): `extern "C"` facades (`kisEngineInit/Render/Resize/Shutdown`, `kisEditor...`). They initialize kisCore and then kisGraphics, and shut down in reverse order. Each exposes a `module.modulemap` so Swift can `import KisEngine` / `import KisEditor`.
+- **kisEngine** (game) and **kisEditor** (editor, macOS only): `extern "C"` facades (`kisEngineInit/Render/Resize/Shutdown`, `kisEditor...`). They initialize kisCore and then kisGraphics, and shut down in reverse order. Each exposes a `module.modulemap` so Swift can `import KisEngine` / `import KisEditor`.
 - **Swift hosts** (`kis macOS/`, `kis iOS/`, `kis Editor macOS/`, shared code in `kis Shared/`): an `MTKViewDelegate` forwards draw and resize calls to the C API and passes the Metal layer and data path in at init.
 
-`kisNet/`, `kisBuilder/` and `kisEngineiOS/` exist but contain no source yet. `Packages/RealityKitContent` is an untracked Xcode-generated package.
+### Asset pipeline
+
+`data/` holds **source** assets. The runtime only loads **built** data produced for its platform by **kisBuilder** (`kisBuilder/`, macOS-only static library, plus the `kisBuild` command-line tool in `src/tool/`):
+
+- Processors, chosen by file extension, turn a source into an output with the same relative path: `.fbx`/`.obj` → `.kmesh` through assimp; `.dds` and `.spv` are copied. Other files (`.blend`, `.vert`, ...) are not shipped.
+- Each output's build key hashes the source bytes, the processor's version and the platform profile; `kisBuilder.manifest` in the output folder records the keys, so unchanged assets are skipped and outputs of deleted sources are removed. Bump a processor's version when its output changes.
+- `.kmesh` is defined and validated in `kisCore/kisMeshFile.h` (shared by the builder, the runtime and the tests). Bump `k_kisMeshFileVersion` when the layout changes.
+- kisBuilder is the only code that links assimp; runtime code never reads source formats. It is host-only (macOS) and uses POSIX for the file system, but the same kisCore containers as the engine, and allocates through kisMem: callers must have initialized it (`kisBuild` and the editor do).
+- The editor runs kisBuilder at startup, building the bundle's `data/` into the user cache folder (`…/C/com.hi.kis.kis/kis/macosx/data`), then points kisCore at the built data.
+
+`kisNet/` and `kisEngineiOS/` exist but contain no source yet.
 
 ## Conventions
 
 - Everything is prefixed `kis`: types (`kisFixedArray`), free functions (`kisGraphicsCreateMesh`), constants (`k_kisCore...`), macros (`KIS_...`). Members are `m_`, statics `s_`, thread-locals `tl_`.
 - Allocate memory through kisMem, not raw `new`/`malloc`: `KIS_ALLOC` / `KIS_FREE`, `KIS_NEW(tag, name)` / `KIS_DELETE`. These are backed by rpmalloc and, in debug, tracked per `kisMemTag`. Threads that allocate must call `kisMemThreadInit()`. Add new tags both to `kisMemTag` and to the tag-name table in `kisMem.cpp`.
 - Use `KIS_ASSERT` / `KIS_CHECK` rather than `assert`. `KIS_CHECK` still evaluates its expression when `KIS_DEBUG` is off. `KIS_DEBUG` is currently hard-defined in `kisCoreShared.h`.
-- Prefer the fixed-capacity kisCore containers over the STL in engine code.
-- Function bodies are separated by a pair of `//----...` comment lines (see any `.cpp`).
+- Use the kisCore containers and strings (`kisArray`, `kisFixedHashMap`, `kisStringANSIStatic`, ...), not `std::vector`, `std::map`, `std::string` or other STL containers, including in kisBuilder and the tests. When a container lacks a feature, add it to the container (with a test) rather than reaching for the STL.
+- Every function (and struct) is preceded by a pair of `//----...` separator lines. A comment describing it goes **between** the two separators, never after them:
+
+  ```cpp
+  //--------------------------------------------------------------------------
+  // A valid .kmesh with one triangle: 3 vertices of 3 floats, 3 16-bit indices.
+  //--------------------------------------------------------------------------
+  static std::vector<uint8_t> makeTriangleMeshFile()
+  ```
+
+  Without a comment the two separators are adjacent.
 
 ## Third-party code
 
