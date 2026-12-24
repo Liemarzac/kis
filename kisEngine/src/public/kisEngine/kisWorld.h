@@ -17,7 +17,7 @@ struct kisEntityHandle
 };
 
 const kisEntityHandle k_kisInvalidEntity = {UINT32_MAX};
-const uint32_t k_kisWorldMaxEntities = 256;
+const uint32_t k_kisWorldMaxEntities = 512;
 
 //--------------------------------------------------------------------------
 // Creates the world and starts the game in it. kisCore and kisGraphics must be initialized; the
