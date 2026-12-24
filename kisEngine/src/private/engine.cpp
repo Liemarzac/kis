@@ -80,3 +80,53 @@ void kisEngineResize(unsigned int width, unsigned int height)
 {
     kisGraphicsResize(width, height);
 }
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEnginePointerMove(float x, float y)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisInputPointerMove(kisWorldGetInput(*g_kisEngine->m_world), x, y);
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEnginePointerExit(void)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisInputPointerExit(kisWorldGetInput(*g_kisEngine->m_world));
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEnginePointerButton(unsigned int button, int down)
+{
+    if(g_kisEngine != nullptr && button < (unsigned int)kisPointerButton::Count)
+    {
+        kisInputPointerButton(kisWorldGetInput(*g_kisEngine->m_world), (kisPointerButton)button, down != 0);
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEngineKey(unsigned int character)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisInputKey(kisWorldGetInput(*g_kisEngine->m_world), character);
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEngineSetContentScale(float contentScale)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisWorldSetContentScale(*g_kisEngine->m_world, contentScale);
+    }
+}

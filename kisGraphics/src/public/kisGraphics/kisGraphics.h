@@ -29,6 +29,11 @@ void kisGraphicsRender();
 void kisGraphicsResize(uint32_t width, uint32_t height);
 
 //--------------------------------------------------------------------------
+// The size of the image drawn each frame, in pixels: the window's.
+//--------------------------------------------------------------------------
+void kisGraphicsGetViewSize(uint32_t& width_out, uint32_t& height_out);
+
+//--------------------------------------------------------------------------
 // The camera every following frame is drawn from: its view matrix (world to camera) and a
 // perspective projection with this vertical field of view, in radians. The aspect ratio is the
 // window's. Until it is set, the camera is at (0, 1, 1) looking at the origin, Z up.

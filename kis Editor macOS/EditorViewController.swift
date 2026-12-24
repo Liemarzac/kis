@@ -67,6 +67,7 @@ class EditorViewController: NSViewController {
 
         kisEditorInit(editorParams)
         editorParams.deallocate()
+        kisEditorSetContentScale(Float(mtkView.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 1.0))
     }
 
     override func viewWillDisappear() {

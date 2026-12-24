@@ -8,9 +8,16 @@
 
 /* Begin PBXBuildFile section */
 		607574E8A760473AEBBB0B1B /* kisWorld.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4D1353861948B4E07372F1F6 /* kisWorld.cpp */; };
+		A1B2C3D4E5F60718293A4B24 /* kisToolbar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B23 /* kisToolbar.cpp */; };
+		A1B2C3D4E5F60718293A4B26 /* kisTestToolbar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B25 /* kisTestToolbar.cpp */; };
+		A1B2C3D4E5F60718293A4B33 /* kisTestStation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B32 /* kisTestStation.cpp */; };
 		FB43908243521CB0B7EAFE37 /* kisSignal.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 055D62CA83DB6C5592D0ADD0 /* kisSignal.cpp */; };
+		A1B2C3D4E5F60718293A4B04 /* kisTrackLayout.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B03 /* kisTrackLayout.cpp */; };
 		D41C840C733C8E24F77C8A3D /* kisRail.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 09CA5A736854E268509F4A11 /* kisRail.cpp */; };
 		B9A880ADB59734320746F112 /* kisTestSignal.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 72B4B536070B4CA2BBBE554A /* kisTestSignal.cpp */; };
+		A1B2C3D4E5F60718293A4B06 /* kisTestTrack.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B05 /* kisTestTrack.cpp */; };
+		A1B2C3D4E5F60718293A4B13 /* kisTestTrackNetwork.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B12 /* kisTestTrackNetwork.cpp */; };
+		A1B2C3D4E5F60718293A4B17 /* kisTrackBuilder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B16 /* kisTrackBuilder.cpp */; };
 		BEA7EC9131B83ABE90E4669C /* libkisEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5932B35F4C000A23795 /* libkisEngine.a */; };
 		69C180BBA70F23E6C5BCE162 /* libkisRail.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 2436215E49128F5E0FFC9E22 /* libkisRail.a */; };
 		EE4A1DE38F728B898BB3B8FA /* libkisRail.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 2436215E49128F5E0FFC9E22 /* libkisRail.a */; };
@@ -271,14 +278,30 @@
 		CCE73FCE892166E1DC70BD2A /* kisCamera.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisCamera.h; path = src/public/kisEngine/kisCamera.h; sourceTree = "<group>"; };
 		7576466E4854DF62F204DD6E /* kisGame.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisGame.h; path = src/public/kisEngine/kisGame.h; sourceTree = "<group>"; };
 		4D1353861948B4E07372F1F6 /* kisWorld.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisWorld.cpp; path = src/private/kisWorld.cpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B21 /* kisToolbar.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisToolbar.h; path = src/public/kisEngine/kisToolbar.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B22 /* kisToolbarLayout.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisToolbarLayout.h; path = src/public/kisEngine/kisToolbarLayout.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B23 /* kisToolbar.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisToolbar.cpp; path = src/private/kisToolbar.cpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B25 /* kisTestToolbar.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = kisTestToolbar.cpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B32 /* kisTestStation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = kisTestStation.cpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B31 /* kisStation.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisStation.h; path = src/public/kisRail/kisStation.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B34 /* kisRailDemo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisRailDemo.h; path = src/public/kisRail/kisRailDemo.h; sourceTree = "<group>"; };
 		8A895AC90F0B82D7E37B39F2 /* rail.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = rail.h; path = src/public/kisRail/rail.h; sourceTree = "<group>"; };
 		E97054A5499370B8D8AAA527 /* kisSignal.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisSignal.h; path = src/public/kisRail/kisSignal.h; sourceTree = "<group>"; };
 		30C79C3796BACEC20ADDFBCF /* kisSignalAspect.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisSignalAspect.h; path = src/public/kisRail/kisSignalAspect.h; sourceTree = "<group>"; };
 		055D62CA83DB6C5592D0ADD0 /* kisSignal.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisSignal.cpp; path = src/private/kisSignal.cpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B01 /* kisTrack.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisTrack.h; path = src/public/kisRail/kisTrack.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B02 /* kisTrackLayout.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisTrackLayout.h; path = src/public/kisRail/kisTrackLayout.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B03 /* kisTrackLayout.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisTrackLayout.cpp; path = src/private/kisTrackLayout.cpp; sourceTree = "<group>"; };
 		09CA5A736854E268509F4A11 /* kisRail.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisRail.cpp; path = src/private/kisRail.cpp; sourceTree = "<group>"; };
 		1A68C63F2B7196CE3D55A6AD /* module.modulemap */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = "sourcecode.module-map"; name = module.modulemap; path = src/public/module.modulemap; sourceTree = "<group>"; };
 		2436215E49128F5E0FFC9E22 /* libkisRail.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libkisRail.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		72B4B536070B4CA2BBBE554A /* kisTestSignal.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = kisTestSignal.cpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B05 /* kisTestTrack.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = kisTestTrack.cpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B12 /* kisTestTrackNetwork.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = kisTestTrackNetwork.cpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B11 /* kisTrackNetwork.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisTrackNetwork.h; path = src/public/kisRail/kisTrackNetwork.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B15 /* kisTrackBuilder.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisTrackBuilder.h; path = src/public/kisRail/kisTrackBuilder.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B16 /* kisTrackBuilder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisTrackBuilder.cpp; path = src/private/kisTrackBuilder.cpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B14 /* kisInput.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisInput.h; path = src/public/kisEngine/kisInput.h; sourceTree = "<group>"; };
 		D432D4389AC996B381A5A88A /* MoltenVK.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = MoltenVK.xcframework; path = external/MoltenVK/MoltenVK.xcframework; sourceTree = SOURCE_ROOT; };
 		7A0B75F12AF04FFA00CD2584 /* kisMath.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = kisMath.cpp; path = src/private/kisMath.cpp; sourceTree = "<group>"; };
 		7A0B75F32AF0502100CD2584 /* kisMath.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = kisMath.h; path = src/public/kisCore/kisMath.h; sourceTree = "<group>"; };
@@ -493,6 +516,14 @@
 				30C79C3796BACEC20ADDFBCF /* kisSignalAspect.h */,
 				E97054A5499370B8D8AAA527 /* kisSignal.h */,
 				055D62CA83DB6C5592D0ADD0 /* kisSignal.cpp */,
+				A1B2C3D4E5F60718293A4B01 /* kisTrack.h */,
+				A1B2C3D4E5F60718293A4B02 /* kisTrackLayout.h */,
+				A1B2C3D4E5F60718293A4B03 /* kisTrackLayout.cpp */,
+				A1B2C3D4E5F60718293A4B11 /* kisTrackNetwork.h */,
+				A1B2C3D4E5F60718293A4B31 /* kisStation.h */,
+				A1B2C3D4E5F60718293A4B34 /* kisRailDemo.h */,
+				A1B2C3D4E5F60718293A4B15 /* kisTrackBuilder.h */,
+				A1B2C3D4E5F60718293A4B16 /* kisTrackBuilder.cpp */,
 				09CA5A736854E268509F4A11 /* kisRail.cpp */,
 			);
 			path = kisRail;
@@ -505,6 +536,10 @@
 				9BD030759E2DC1C3AAE5AD77 /* kisTestTextureFile.cpp */,
 				FD6AE914DDD3824AA8314AD8 /* kisTestArray.cpp */,
 				72B4B536070B4CA2BBBE554A /* kisTestSignal.cpp */,
+				A1B2C3D4E5F60718293A4B05 /* kisTestTrack.cpp */,
+				A1B2C3D4E5F60718293A4B12 /* kisTestTrackNetwork.cpp */,
+				A1B2C3D4E5F60718293A4B25 /* kisTestToolbar.cpp */,
+				A1B2C3D4E5F60718293A4B32 /* kisTestStation.cpp */,
 				7A36CA8D2B5C68A400A006D8 /* main.cpp */,
 				7A36CA952B5E621100A006D8 /* kisTestHashMap.cpp */,
 			);
@@ -638,6 +673,10 @@
 				E01FC3A7693C0BBA1C9826D6 /* kisWorld.h */,
 				FFDB1CD26262904B4D9210F0 /* kisTransform.h */,
 				CCE73FCE892166E1DC70BD2A /* kisCamera.h */,
+				A1B2C3D4E5F60718293A4B14 /* kisInput.h */,
+				A1B2C3D4E5F60718293A4B21 /* kisToolbar.h */,
+				A1B2C3D4E5F60718293A4B22 /* kisToolbarLayout.h */,
+				A1B2C3D4E5F60718293A4B23 /* kisToolbar.cpp */,
 				7576466E4854DF62F204DD6E /* kisGame.h */,
 				4D1353861948B4E07372F1F6 /* kisWorld.cpp */,
 			);
@@ -1066,6 +1105,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				FB43908243521CB0B7EAFE37 /* kisSignal.cpp in Sources */,
+				A1B2C3D4E5F60718293A4B04 /* kisTrackLayout.cpp in Sources */,
+				A1B2C3D4E5F60718293A4B17 /* kisTrackBuilder.cpp in Sources */,
 				D41C840C733C8E24F77C8A3D /* kisRail.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1078,6 +1119,10 @@
 				3D366D1FF9F3DA70C777362B /* kisTestTextureFile.cpp in Sources */,
 				7151C659B0D391E14EA39F98 /* kisTestArray.cpp in Sources */,
 				B9A880ADB59734320746F112 /* kisTestSignal.cpp in Sources */,
+				A1B2C3D4E5F60718293A4B06 /* kisTestTrack.cpp in Sources */,
+				A1B2C3D4E5F60718293A4B13 /* kisTestTrackNetwork.cpp in Sources */,
+				A1B2C3D4E5F60718293A4B26 /* kisTestToolbar.cpp in Sources */,
+				A1B2C3D4E5F60718293A4B33 /* kisTestStation.cpp in Sources */,
 				7A36CA962B5E621100A006D8 /* kisTestHashMap.cpp in Sources */,
 				7A36CA8E2B5C68A400A006D8 /* main.cpp in Sources */,
 				7A36CA9B2B679C2500A006D8 /* kisHash.cpp in Sources */,
@@ -1132,6 +1177,7 @@
 			files = (
 				7A8BD58B2B35F4C000A23795 /* engine.cpp in Sources */,
 				607574E8A760473AEBBB0B1B /* kisWorld.cpp in Sources */,
+				A1B2C3D4E5F60718293A4B24 /* kisToolbar.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1375,6 +1421,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				HEADER_SEARCH_PATHS = (
 					kisCore/src/public,
+					kisEngine/src/public,
 					kisRail/src/public,
 					external/glm,
 				);
@@ -1392,6 +1439,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				HEADER_SEARCH_PATHS = (
 					kisCore/src/public,
+					kisEngine/src/public,
 					kisRail/src/public,
 					external/glm,
 				);
