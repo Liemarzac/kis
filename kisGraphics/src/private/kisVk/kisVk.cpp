@@ -969,6 +969,7 @@ void kisVKLoadAssets()
     const kisVkMaterialPipelineDesc materialPipelineDescs[] = {
         {"triangle/triangle_vert.spv", "triangle/triangle_frag.spv", 2},                // Textured
         {"vertexcolor/vertexcolor_vert.spv", "vertexcolor/vertexcolor_frag.spv", 1},    // VertexColor
+        {"emissive/emissive_vert.spv", "emissive/emissive_frag.spv", 2},                // Emissive
     };
     static_assert(KIS_ARRAY_COUNT(materialPipelineDescs) == (size_t)kisMaterialType::Count, "One pipeline per material type");
 
@@ -1444,8 +1445,9 @@ void kisVkRender(const kisRenderParams& renderParams)
     frame.m_uniformBufferOffset = 0;
 
     // Setup view and projection matrix.
-    kisMatrix4 view = glm::lookAt(glm::vec3(0.0f, 1.0f, 1.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-    kisMatrix4 projection = glm::perspective(kisDegToRad(45.0f), (float)g_kisVkInfo.m_swapchainSize.width / (float)g_kisVkInfo.m_swapchainSize.height, 0.1f, 10.0f);
+    const kisMatrix4& view = renderParams.m_view;
+    kisMatrix4 projection = glm::perspective(renderParams.m_fovY, (float)g_kisVkInfo.m_swapchainSize.width / (float)g_kisVkInfo.m_swapchainSize.height,
+                                             renderParams.m_nearZ, renderParams.m_farZ);
     projection[1][1] = -projection[1][1];
 
     //
@@ -1501,7 +1503,7 @@ void kisVkRender(const kisRenderParams& renderParams)
                 };
 
                 VkDescriptorImageInfo imageInfo;
-                if(material.m_type == kisMaterialType::Textured)
+                if(material.m_type == kisMaterialType::Textured || material.m_type == kisMaterialType::Emissive)
                 {
                     const kisVkImage& image = g_kisVk->m_images[material.m_textureHandle.m_index];
                     imageInfo = {
@@ -1525,6 +1527,7 @@ void kisVkRender(const kisRenderParams& renderParams)
 
                 kisVkUBOObjectVertexBuffer* ubo = (kisVkUBOObjectVertexBuffer*)(frame.m_uniformBufferMapped + frame.m_uniformBufferOffset);
                 ubo->m_modelViewProj = projection * view * instance.m_orientation;
+                ubo->m_emissive = kisVec4(material.m_intensity, 0.0f, 0.0f, 0.0f);
 
                 frame.m_uniformBufferOffset += sizeof(kisVkUBOObjectVertexBuffer);
                 frame.m_uniformBufferOffset = kisAlignPowerOf2(frame.m_uniformBufferOffset, 16);

@@ -1,0 +1,5 @@
+module KisRail {
+    header "kisRail/rail.h"
+
+    export *
+}

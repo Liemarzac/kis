@@ -29,6 +29,13 @@ void kisGraphicsRender();
 void kisGraphicsResize(uint32_t width, uint32_t height);
 
 //--------------------------------------------------------------------------
+// The camera every following frame is drawn from: its view matrix (world to camera) and a
+// perspective projection with this vertical field of view, in radians. The aspect ratio is the
+// window's. Until it is set, the camera is at (0, 1, 1) looking at the origin, Z up.
+//--------------------------------------------------------------------------
+void kisGraphicsSetCamera(const kisMatrix4& view, float fovY, float nearZ, float farZ);
+
+//--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 kisMeshHandle kisGraphicsCreateMesh(kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent* vertices, uint32_t nVertices, void* indices, uint32_t nIndices, kisIndexBufferType indexType);
 void kisGraphicsDestroyMesh(kisMeshHandle meshHandle);
@@ -42,6 +49,8 @@ void kisGraphicsDestroyTexture(kisTextureHandle textureHandle);
 //--------------------------------------------------------------------------
 kisMaterialHandle kisGraphicsCreateTexturedMaterial(kisTextureHandle textureHandle);
 kisMaterialHandle kisGraphicsCreateVertexColorMaterial();
+kisMaterialHandle kisGraphicsCreateEmissiveMaterial(kisTextureHandle textureHandle, float intensity);
+kisTextureHandle kisGraphicsGetMaterialTexture(kisMaterialHandle materialHandle);    // Textured and Emissive only.
 void kisGraphicsDestroyMaterial(kisMaterialHandle materialHandle);
 
 //--------------------------------------------------------------------------

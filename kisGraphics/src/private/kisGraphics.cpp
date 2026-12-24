@@ -19,6 +19,19 @@ kisMeshInstanceArray g_kisMeshInstances;
 kisMaterialArray g_kisMaterials;
 
 //--------------------------------------------------------------------------
+// The camera given to kisGraphicsSetCamera.
+//--------------------------------------------------------------------------
+struct kisGraphicsCamera
+{
+    kisMatrix4 m_view = glm::lookAt(kisVec3(0.0f, 1.0f, 1.0f), kisVec3(0.0f, 0.0f, 0.0f), kisVec3(0.0f, 0.0f, 1.0f));
+    float m_fovY = kisDegToRad(45.0f);
+    float m_nearZ = 0.1f;
+    float m_farZ = 10.0f;
+};
+
+static kisGraphicsCamera g_kisCamera;
+
+//--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 static const uint32_t k_kisGraphicsGizmoSegments = 16;          // Around each arrow.
 static const float k_kisGraphicsGizmoShaftRadius = 0.02f;       // Relative to the arrow's length.
@@ -143,12 +156,26 @@ void kisGraphicsShutdown()
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
+void kisGraphicsSetCamera(const kisMatrix4& view, float fovY, float nearZ, float farZ)
+{
+    g_kisCamera.m_view = view;
+    g_kisCamera.m_fovY = fovY;
+    g_kisCamera.m_nearZ = nearZ;
+    g_kisCamera.m_farZ = farZ;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 void kisGraphicsRender()
 {
     kisRenderParams renderParams;
     renderParams.m_instances = g_kisMeshInstances.dataPointer();
     renderParams.m_nInstances = g_kisMeshInstances.num();
     renderParams.m_materials = g_kisMaterials.dataPointer();
+    renderParams.m_view = g_kisCamera.m_view;
+    renderParams.m_fovY = g_kisCamera.m_fovY;
+    renderParams.m_nearZ = g_kisCamera.m_nearZ;
+    renderParams.m_farZ = g_kisCamera.m_farZ;
     kisVkRender(renderParams);
 }
 
@@ -216,12 +243,13 @@ static uint32_t kisGraphicsAllocateSlot(kisFixedArray<T, N>& elements)
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-static kisMaterialHandle kisGraphicsCreateMaterial(kisMaterialType type, kisTextureHandle textureHandle)
+static kisMaterialHandle kisGraphicsCreateMaterial(kisMaterialType type, kisTextureHandle textureHandle, float intensity = 1.0f)
 {
     const uint32_t index = kisGraphicsAllocateSlot(g_kisMaterials);
     kisMaterial& material = g_kisMaterials[index];
     material.m_type = type;
     material.m_textureHandle = textureHandle;
+    material.m_intensity = intensity;
     material.m_bActive = true;
     return kisMaterialHandle{.m_index = index};
 }
@@ -238,6 +266,22 @@ kisMaterialHandle kisGraphicsCreateTexturedMaterial(kisTextureHandle textureHand
 kisMaterialHandle kisGraphicsCreateVertexColorMaterial()
 {
     return kisGraphicsCreateMaterial(kisMaterialType::VertexColor, kisTextureHandle{.m_index = 0});
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+kisMaterialHandle kisGraphicsCreateEmissiveMaterial(kisTextureHandle textureHandle, float intensity)
+{
+    return kisGraphicsCreateMaterial(kisMaterialType::Emissive, textureHandle, intensity);
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+kisTextureHandle kisGraphicsGetMaterialTexture(kisMaterialHandle handle)
+{
+    const kisMaterial& material = g_kisMaterials[handle.m_index];
+    KIS_ASSERT(material.m_bActive && material.m_type != kisMaterialType::VertexColor);
+    return material.m_textureHandle;
 }
 
 //--------------------------------------------------------------------------

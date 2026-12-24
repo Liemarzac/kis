@@ -156,7 +156,7 @@ static bool kisBuilderConvertSubmesh(const kisBuilderContext& context, const aiS
         }
 
         vertex.m_normal[0] = normal.x;
-        vertex.m_normal[1] = -normal.y;
+        vertex.m_normal[1] = normal.y;
         vertex.m_normal[2] = normal.z;
 
         if(bHasTangentBitangent)

@@ -7,14 +7,17 @@
 #include <glm/mat4x4.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/ext/matrix_clip_space.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 typedef glm::vec2 kisVec2;
 typedef glm::vec3 kisVec3;
+typedef glm::vec4 kisVec4;
 typedef glm::mat2x2 kisMatrix2;
 typedef glm::mat2x2 kisMatrix3;
 typedef glm::mat4x4 kisMatrix4;
+typedef glm::quat kisQuat;
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------

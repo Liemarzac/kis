@@ -3,13 +3,15 @@
 #include <kisCore/kisCore.h>
 #include <kisCore/kisMem.h>
 #include <kisCore/kisTime.h>
+#include <kisEngine/kisWorld.h>
 #include <kisGraphics/kisGraphics.h>
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 struct kisEngine
 {
-    kisModel m_model;
+    kisWorld* m_world;
+    kisTime m_lastFrameTime;
     kisMeshHandle m_gizmoMesh;
     kisMaterialHandle m_gizmoMaterial;
     kisMeshInstanceHandle m_gizmoInstance;
@@ -32,13 +34,13 @@ void kisEngineInit(const kisEngineInitParams* params)
     KIS_MEM_SCOPE_BEGIN(kisMemTag::App);
 
     g_kisEngine = KIS_NEW(kisMemTag::App, "engine") kisEngine();
-    kisGraphicsLoadModel("editor/plane.kmesh", g_kisEngine->m_model);
+    g_kisEngine->m_world = kisWorldCreate(params->m_game);
+    g_kisEngine->m_lastFrameTime = kisTimeNow();
 
-    // World axes at the origin, over the scene.
+    // World axes at the origin, one metre long, over the scene.
     g_kisEngine->m_gizmoMesh = kisGraphicsCreateAxisGizmoMesh();
     g_kisEngine->m_gizmoMaterial = kisGraphicsCreateVertexColorMaterial();
     g_kisEngine->m_gizmoInstance = kisGraphicsAddMeshInstance(g_kisEngine->m_gizmoMesh, g_kisEngine->m_gizmoMaterial, kisRenderLayer::Overlay);
-    kisGraphicsGetMeshInstance(g_kisEngine->m_gizmoInstance).m_orientation = glm::scale(kisMatrix4(1.0f), kisVec3(0.4f));
 }
 
 //--------------------------------------------------------------------------
@@ -49,7 +51,7 @@ void kisEngineShutdown()
     kisGraphicsDestroyMaterial(g_kisEngine->m_gizmoMaterial);
     kisGraphicsDestroyMesh(g_kisEngine->m_gizmoMesh);
 
-    kisGraphicsDestroyModel(g_kisEngine->m_model);
+    kisWorldDestroy(g_kisEngine->m_world);
 
     KIS_DELETE(g_kisEngine);
 
@@ -60,15 +62,15 @@ void kisEngineShutdown()
 }
 
 //--------------------------------------------------------------------------
+// One frame: the game and the world advance by the time since the previous frame, then are drawn.
 //--------------------------------------------------------------------------
 void kisEngineRender()
 {
-    static kisTime startTime = kisTimeNow();
-    const double elapsed = kisTimeDelta(startTime, kisTimeNow());
-    const float zRot = kisDegToRad((float)(90.0 * elapsed));
+    const kisTime now = kisTimeNow();
+    const float dt = (float)kisTimeDelta(g_kisEngine->m_lastFrameTime, now);
+    g_kisEngine->m_lastFrameTime = now;
 
-    kisGraphicsSetModelOrientation(g_kisEngine->m_model, glm::rotate(kisMatrix4(1.0f), zRot, kisVec3(0.0f, 0.0f, 1.0f)));
-
+    kisWorldUpdate(g_kisEngine->m_world, dt);
     kisGraphicsRender();
 }
 
