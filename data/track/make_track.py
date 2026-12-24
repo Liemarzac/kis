@@ -1,6 +1,6 @@
 # Builds data/track/track.blend, the ground's grass.tga and, from the .blend's collections,
 # track_straight.fbx, track_arc_left.fbx, track_arc_right.fbx, track_switch_left.fbx,
-# track_switch_right.fbx and ground.fbx.
+# track_switch_right.fbx, switch_arrow.fbx and ground.fbx.
 # Run from the repository root: Blender -b --factory-startup --python data/track/make_track.py -- data/track
 # The .blend is the source of truth once edited by hand: rerunning this overwrites it.
 #
@@ -59,6 +59,24 @@ def make_switch(name, arc_line, side):
     def keep(s):
         return ARC_RADIUS * (1.0 - math.cos(s / ARC_RADIUS)) >= SLEEPER_LEN
     make_track_bed(bm, col_layer, arc_line, ARC_LENGTH, dz=-0.03, keep_sleeper=keep)
+    return make_object(name, bm)
+
+def make_switch_arrow(name):
+    # A flat yellow arrow pointing +Y, a little over the rails, centred on the origin: the game lays it on
+    # the route a switch is set to.
+    bm = bmesh.new()
+    col_layer = bm.loops.layers.color.new("Col")
+    z0, z1 = 1.35, 1.6
+    outline = [(-0.6, -2.0), (0.6, -2.0), (0.6, 0.2), (1.6, 0.2), (0.0, 2.2), (-1.6, 0.2), (-0.6, 0.2)]
+    bottom = [bm.verts.new((x, y, z0)) for (x, y) in outline]
+    top = [bm.verts.new((x, y, z1)) for (x, y) in outline]
+    faces = [bm.faces.new(top), bm.faces.new(list(reversed(bottom)))]
+    n = len(outline)
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append(bm.faces.new((bottom[i], bottom[j], top[j], top[i])))
+    paint(faces, (0.98, 0.80, 0.12), col_layer)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return make_object(name, bm)
 
 # ---------------------------------------------------------------- ground
@@ -144,6 +162,8 @@ collection("track_switch_left")
 make_switch("track_switch_left", arc_left_line, -1)
 collection("track_switch_right")
 make_switch("track_switch_right", arc_right_line, 1)
+collection("switch_arrow")
+make_switch_arrow("switch_arrow")
 collection("ground")
 make_ground("ground", 31)
 
