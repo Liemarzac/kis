@@ -141,6 +141,30 @@ static bool kisBuilderMakeDirs(const char* path)
 }
 
 //--------------------------------------------------------------------------
+// Removes the folders of outputRelPath, deepest first, while they are empty: a removed output must
+// not leave an empty folder that would be shipped.
+//--------------------------------------------------------------------------
+static void kisBuilderRemoveEmptyDirs(const char* outputDir, const char* outputRelPath)
+{
+    kisBuilderPathString dir;
+    if(!kisBuilderPathJoin(outputDir, outputRelPath, dir))
+    {
+        return;
+    }
+
+    char* buffer = (char*)dir.c_str();
+    const size_t rootLength = strlen(outputDir);
+    for(char* slash = strrchr(buffer, '/'); slash != nullptr && (size_t)(slash - buffer) > rootLength; slash = strrchr(buffer, '/'))
+    {
+        *slash = '\0';
+        if(rmdir(buffer) != 0)
+        {
+            break;      // Not empty (or not removable): its parents are not empty either.
+        }
+    }
+}
+
+//--------------------------------------------------------------------------
 // Writes next to the destination and renames, so an interrupted build never leaves a partial file.
 //--------------------------------------------------------------------------
 static bool kisBuilderWriteFile(const char* path, const kisArray<uint8_t>& bytes)
@@ -555,6 +579,7 @@ static kisBuilderResult kisBuilderBuildInto(const kisBuilderPlatformProfile& pla
            kisBuilderPathJoin(outputDir, outputRelPath.c_str(), outputPath) &&
            unlink(outputPath.c_str()) == 0)
         {
+            kisBuilderRemoveEmptyDirs(outputDir, outputRelPath.c_str());
             result.m_nRemoved++;
             kisLog("kisBuilder: removed %s", outputRelPath.c_str());
         }
