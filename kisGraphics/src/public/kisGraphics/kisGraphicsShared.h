@@ -67,6 +67,9 @@ enum class kisRenderLayer : uint32_t
 {
     Scene,
     Overlay,        // Gizmos and other editing aids, always visible.
+    Screen,         // The user interface, over everything. In pixels of the view from its top left, Y down,
+                    // not seen through the camera: an instance's orientation places its mesh in pixels.
+                    // Z is depth within the layer, from 0 (nearest) to 1.
     Count
 };
 

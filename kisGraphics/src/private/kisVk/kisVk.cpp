@@ -1450,6 +1450,13 @@ void kisVkRender(const kisRenderParams& renderParams)
                                              renderParams.m_nearZ, renderParams.m_farZ);
     projection[1][1] = -projection[1][1];
 
+    // The screen layer: pixels from the top left, Y down, to clip space, whose Y also goes down.
+    kisMatrix4 screenProjection(1.0f);
+    screenProjection[0][0] = 2.0f / (float)g_kisVkInfo.m_swapchainSize.width;
+    screenProjection[1][1] = 2.0f / (float)g_kisVkInfo.m_swapchainSize.height;
+    screenProjection[3][0] = -1.0f;
+    screenProjection[3][1] = -1.0f;
+
     //
     // Create draw calls.
 
@@ -1526,7 +1533,7 @@ void kisVkRender(const kisRenderParams& renderParams)
                 vkUpdateDescriptorSets(g_kisVkInfo.m_device, nWriteDescriptorSets, writeDescriptorSets, 0, nullptr);
 
                 kisVkUBOObjectVertexBuffer* ubo = (kisVkUBOObjectVertexBuffer*)(frame.m_uniformBufferMapped + frame.m_uniformBufferOffset);
-                ubo->m_modelViewProj = projection * view * instance.m_orientation;
+                ubo->m_modelViewProj = instance.m_layer == kisRenderLayer::Screen ? screenProjection * instance.m_orientation : projection * view * instance.m_orientation;
                 ubo->m_emissive = kisVec4(material.m_intensity, 0.0f, 0.0f, 0.0f);
 
                 frame.m_uniformBufferOffset += sizeof(kisVkUBOObjectVertexBuffer);
@@ -1907,4 +1914,12 @@ void kisVkDestroyTexture2D(uint32_t iImage)
     KIS_MEM_UNREGISTER_EXTERNAL(image.m_alloc);
     KIS_MEM_UNREGISTER_EXTERNAL(image.m_image);
     vmaDestroyImage(g_kisVkInfo.m_vmaAllocator, image.m_image, image.m_alloc);
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisVkGetViewSize(uint32_t& width_out, uint32_t& height_out)
+{
+    width_out = g_kisVkInfo.m_swapchainSize.width;
+    height_out = g_kisVkInfo.m_swapchainSize.height;
 }

@@ -28,3 +28,4 @@ void kisVkDestroyTexture2D(uint32_t iImage);
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 void kisVkResize(uint32_t width, uint32_t height);
+void kisVkGetViewSize(uint32_t& width_out, uint32_t& height_out);

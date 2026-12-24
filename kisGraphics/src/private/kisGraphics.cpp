@@ -188,6 +188,13 @@ void kisGraphicsResize(uint32_t width, uint32_t height)
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
+void kisGraphicsGetViewSize(uint32_t& width_out, uint32_t& height_out)
+{
+    kisVkGetViewSize(width_out, height_out);
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 kisMeshHandle kisGraphicsCreateMesh(kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent* vertices, uint32_t nVertices, void* indices, uint32_t nIndices, kisIndexBufferType indexType)
 {
     kisMeshHandle handle = {
