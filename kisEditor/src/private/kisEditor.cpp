@@ -6,7 +6,6 @@
 #include <kisCore/kisBuffer.h>
 #include <kisCore/kisFile.h>
 #include <kisCore/kisFixedArray.h>
-#include <kisCore/kisTime.h>
 #include <kisGraphics/kisGraphics.h>
 #include <kisBuilder/kisBuilder.h>
 
@@ -82,7 +81,17 @@ void kisEditorInit(const kisEditorInitParams* params)
     KIS_MEM_SCOPE_BEGIN(kisMemTag::Editor);
 
     g_kisEditor = KIS_NEW(kisMemTag::Editor, "editor") kisEditor();
-    kisGraphicsLoadModel("editor/plane.kmesh", g_kisEditor->m_model);
+    // The railway signal, modelled in metres: scaled down, centred right of the axis gizmo, and tilted
+    // back 45 degrees about X so its lamps (+Y in the model) face the camera, which looks down at 45.
+    if(kisGraphicsLoadModel("signal/signal.kmesh", g_kisEditor->m_model))
+    {
+        const float scale = 0.18f;
+        kisMatrix4 orientation = glm::translate(kisMatrix4(1.0f), kisVec3(-0.3f, 0.0f, 0.0f));
+        orientation = glm::rotate(orientation, kisDegToRad(45.0f), kisVec3(1.0f, 0.0f, 0.0f));
+        orientation = glm::scale(orientation, kisVec3(scale));
+        orientation = glm::translate(orientation, kisVec3(0.0f, 0.0f, -2.55f));     // Half the signal's height.
+        kisGraphicsSetModelOrientation(g_kisEditor->m_model, orientation);
+    }
 
     // World axes at the origin, over the scene.
     g_kisEditor->m_gizmoMesh = kisGraphicsCreateAxisGizmoMesh();
@@ -114,14 +123,6 @@ void kisEditorShutdown()
 //--------------------------------------------------------------------------
 void kisEditorRender()
 {
-    static kisTime startTime = kisTimeNow();
-    const double elapsed = kisTimeDelta(startTime, kisTimeNow());
-    const float zRot = kisDegToRad((float)(90.0 * elapsed));
-
-    kisMatrix4 orientation = glm::rotate(kisMatrix4(1.0f), zRot, kisVec3(0.0f, 0.0f, 1.0f));
-
-    kisGraphicsSetModelOrientation(g_kisEditor->m_model, orientation);
-
     kisGraphicsRender();
 }
 
