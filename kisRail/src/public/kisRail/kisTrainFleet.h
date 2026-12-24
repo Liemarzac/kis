@@ -1,0 +1,57 @@
+#pragma once
+
+#include <kisEngine/kisWorld.h>
+#include <kisRail/kisTrackLayout.h>
+#include <kisRail/kisTrain.h>
+
+const uint32_t k_kisTrainFleetMaxTrains = 8;
+
+//--------------------------------------------------------------------------
+// The trains in the world, on a layout's track, each vehicle an entity: the locomotive or a carriage
+// (data/train/), drawn on the rails between its bogies. The Train tool places trains and drives them:
+// - over track, a train floats where the primary button would place it, its locomotive at the pointer,
+//   facing along the track ('r' turns it round);
+// - the primary button on a train starts or stops it (see kisTrainToggle), and on a switch sets it the
+//   other way, unless a train is on it;
+// - with any tool, the secondary button on a train removes it, and so does the primary in Remove mode.
+// A train whose track is removed goes too.
+//--------------------------------------------------------------------------
+struct kisTrainFleet
+{
+    kisTrain m_trains[k_kisTrainFleetMaxTrains];
+    bool m_bActive[k_kisTrainFleetMaxTrains] = {};
+    kisEntityHandle m_entities[k_kisTrainFleetMaxTrains][k_kisTrainMaxVehicles];
+    kisTrain m_preview;
+    kisEntityHandle m_previewEntities[k_kisTrainMaxVehicles];
+    uint32_t m_nPreviewEntities = 0;
+    uint32_t m_nPreviewCarriages = 0;
+    bool m_bPreviewReversed = false;
+};
+
+//--------------------------------------------------------------------------
+// What the fleet does with the pointer this frame.
+//--------------------------------------------------------------------------
+enum class kisTrainFleetMode : uint8_t
+{
+    Train,          // The Train tool.
+    Remove,         // The Remove tool: the primary button removes a train too.
+    Other           // Another tool: only the secondary button, removing a train.
+};
+
+//--------------------------------------------------------------------------
+// Acts on this frame's input, then moves the trains on by dt seconds and puts their vehicles where they
+// are. A click it uses captures the pointer (kisInput::m_bPointerCaptured), so the track builder leaves
+// it alone: update the fleet before the builder.
+//--------------------------------------------------------------------------
+void kisTrainFleetUpdate(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& layout, kisTrainFleetMode mode, uint32_t nCarriages, float dt);
+
+//--------------------------------------------------------------------------
+// Adds a train, already placed on the layout's network (kisTrainPlace). Returns false if the fleet is
+// full.
+//--------------------------------------------------------------------------
+bool kisTrainFleetAdd(kisWorld& world, kisTrainFleet& fleet, const kisTrackNetwork& network, const kisTrain& train);
+
+//--------------------------------------------------------------------------
+// Removes every train, and the preview.
+//--------------------------------------------------------------------------
+void kisTrainFleetDestroy(kisWorld& world, kisTrainFleet& fleet);

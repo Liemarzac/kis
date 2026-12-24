@@ -16,7 +16,9 @@ const float k_kisTrackJoinZone = k_kisTrackClearance + k_kisTrackSampleStep;    
 const uint32_t k_kisTrackMaxSamples = 1024;
 
 //--------------------------------------------------------------------------
-// The track: its pieces, in slots whose index stays the same while the piece is there.
+// The track: its pieces, in slots whose index stays the same while the piece is there. A switch is set
+// straight (its line 0) or diverging (its arc, line 1): the way a train going through it from its origin
+// takes.
 //--------------------------------------------------------------------------
 struct kisTrackNetwork
 {
@@ -24,6 +26,7 @@ struct kisTrackNetwork
     {
         kisTrackPiece m_piece;
         bool m_bActive = false;
+        bool m_bDiverging = false;
     };
     kisFixedArray<Slot, k_kisTrackNetworkMaxPieces> m_slots;
 };
@@ -200,6 +203,7 @@ inline uint32_t kisTrackNetworkAdd(kisTrackNetwork& network, const kisTrackPiece
     }
     network.m_slots[index].m_piece = piece;
     network.m_slots[index].m_bActive = true;
+    network.m_slots[index].m_bDiverging = false;
     return index;
 }
 
@@ -229,6 +233,34 @@ inline bool kisTrackNetworkIsJoined(const kisTrackNetwork& network, const kisTra
         {
             if(others[i].m_point == end.m_point && others[i].m_direction == facing)
             {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+//--------------------------------------------------------------------------
+// The piece end joining the piece end, facing it: its piece's slot and which of its ends. Returns false
+// if no piece joins it (an open end).
+//--------------------------------------------------------------------------
+inline bool kisTrackNetworkJoinedEnd(const kisTrackNetwork& network, const kisTrackEnd& end, uint32_t& slot_out, uint32_t& iEnd_out)
+{
+    const uint8_t facing = kisTrackTurnDirection(end.m_direction, 4);
+    for(uint32_t iSlot = 0; iSlot < network.m_slots.num(); ++iSlot)
+    {
+        if(!network.m_slots[iSlot].m_bActive)
+        {
+            continue;
+        }
+        kisTrackEnd others[k_kisTrackPieceMaxEnds];
+        const uint32_t nOthers = kisTrackPieceEnds(network.m_slots[iSlot].m_piece, others);
+        for(uint32_t i = 0; i < nOthers; ++i)
+        {
+            if(others[i].m_point == end.m_point && others[i].m_direction == facing)
+            {
+                slot_out = iSlot;
+                iEnd_out = i;
                 return true;
             }
         }
