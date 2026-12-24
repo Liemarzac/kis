@@ -7,6 +7,7 @@
 
 #include <kisCore/kisCore.h>
 #include <kisCore/kisMem.h>
+#include <kisEngine/kisCameraOrbit.h>
 #include <kisEngine/kisGame.h>
 #include <kisEngine/kisToolbar.h>
 #include <kisEngine/kisWorld.h>
@@ -20,6 +21,7 @@ struct kisRail
     kisEntityHandle m_ground = k_kisInvalidEntity;
     kisTrackLayout m_track;
     kisTrackBuilder m_builder;
+    kisCameraOrbit m_cameraOrbit;       // The player moves the camera round the layout.
     kisToolbar m_toolbar;
     kisToolbar m_switches;              // Above the toolbar while the Switch tool is selected.
     kisToolbar m_stationSizes;          // Above the toolbar while the Station tool is selected.
@@ -32,6 +34,7 @@ struct kisRail
 };
 
 const double k_kisRailAspectDuration = 2.0;     // Seconds each aspect is shown.
+const float k_kisRailGroundHalfSize = 300.0f;   // From the origin to the ground's edges (31 cells of 20 m), near enough.
 const float k_kisRailSignalY = 90.0f;           // Along the loop's second side, which runs south.
 const float k_kisRailSignalOffset = 7.5f;       // From the track's centre line, on the driver's left.
 const float k_kisRailSignalScale = 2.5f;        // To stand beside the chunky track.
@@ -126,10 +129,14 @@ static void kisRailInit(kisWorld& world)
     signalTransform.m_scale = kisVec3(k_kisRailSignalScale);
     g_kisRail->m_bSignalCreated = kisSignalCreate(world, signalTransform, g_kisRail->m_signal);
 
-    // The camera above the south of the layout, looking down over it, as a builder would.
+    // The camera above the south of the layout, looking down over it, as a builder would; the player
+    // moves it from there, over the ground.
     kisCamera& camera = kisWorldGetCamera(world);
     camera.m_position = kisVec3(40.0f, -150.0f, 190.0f);
     camera.m_target = kisVec3(15.0f, 70.0f, 0.0f);
+    kisCameraOrbitFromCamera(camera, g_kisRail->m_cameraOrbit);
+    g_kisRail->m_cameraOrbit.m_boundsMin = kisVec2(-k_kisRailGroundHalfSize);
+    g_kisRail->m_cameraOrbit.m_boundsMax = kisVec2(k_kisRailGroundHalfSize);
 }
 
 //--------------------------------------------------------------------------
@@ -137,6 +144,11 @@ static void kisRailInit(kisWorld& world)
 static void kisRailUpdate(kisWorld& world, float dt)
 {
     g_kisRail->m_time += dt;
+
+    // The camera first, so the pointer picks the ground where it now is.
+    kisCamera& camera = kisWorldGetCamera(world);
+    kisCameraOrbitUpdate(g_kisRail->m_cameraOrbit, kisWorldGetInput(world), dt, camera.m_fovY);
+    kisCameraOrbitApply(g_kisRail->m_cameraOrbit, camera);
 
     // The toolbar first: it takes the pointer when it is over it.
     kisRailTool tool = kisRailTool::Track;
