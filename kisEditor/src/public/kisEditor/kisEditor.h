@@ -20,6 +20,11 @@ void kisEditorShutdown();
 void kisEditorRender();
 void kisEditorResize(unsigned int width, unsigned int height);
 
+//--------------------------------------------------------------------------
+// Pixels per point of the view's screen (2 on Retina screens), for sizing the user interface.
+//--------------------------------------------------------------------------
+void kisEditorSetContentScale(float contentScale);
+
 #if __cplusplus
 }
 #endif

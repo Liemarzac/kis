@@ -1,0 +1,69 @@
+#include "UnitCpp/UnitCpp.h"
+#include <kisEngine/kisInput.h>
+#include <kisEngine/kisToolbarLayout.h>
+
+//--------------------------------------------------------------------------
+// The bar is centred at the bottom of the view, its buttons in a row inside it, sized in points.
+//--------------------------------------------------------------------------
+TEST(Toolbar, LayoutCentredAtBottom)
+{
+    const float scale = 2.0f;
+    kisScreenRect buttons[5];
+    const kisScreenRect bar = kisToolbarLayout(1600.0f, 1200.0f, scale, 5, buttons);
+
+    TEST_APPROX_EQUAL(bar.m_max.y, 1200.0f - k_kisToolbarBottomMargin * scale, 1e-3f);
+    TEST_APPROX_EQUAL(bar.m_min.x + bar.m_max.x, 1600.0f, 1.0f);
+    TEST_APPROX_EQUAL(buttons[0].m_max.x - buttons[0].m_min.x, k_kisToolbarButtonSize * scale, 1e-3f);
+
+    for(uint32_t i = 0; i < 5; ++i)
+    {
+        TEST_TRUE(buttons[i].m_min.x >= bar.m_min.x && buttons[i].m_max.x <= bar.m_max.x);
+        TEST_TRUE(buttons[i].m_min.y >= bar.m_min.y && buttons[i].m_max.y <= bar.m_max.y);
+        if(i > 0)
+        {
+            TEST_TRUE(buttons[i].m_min.x > buttons[i - 1].m_max.x);
+        }
+    }
+
+    const kisVec2 centre = (buttons[2].m_min + buttons[2].m_max) * 0.5f;
+    TEST_TRUE(kisScreenRectContains(buttons[2], centre));
+    TEST_FALSE(kisScreenRectContains(buttons[1], centre));
+    TEST_FALSE(kisScreenRectContains(bar, kisVec2(800.0f, 100.0f)));
+}
+
+//--------------------------------------------------------------------------
+// A press is seen for one frame; the pointer is the game's unless the interface captures it.
+//--------------------------------------------------------------------------
+TEST(Toolbar, InputFrame)
+{
+    kisInput input;
+    kisInputPointerMove(input, 0.5f, 0.5f);
+    kisInputPointerButton(input, kisPointerButton::Primary, true);
+    kisInputKey(input, 'R');
+    TEST_TRUE(kisInputButtonPressed(input, kisPointerButton::Primary));
+    TEST_TRUE(kisInputKeyPressed(input, 'r'));
+    TEST_TRUE(kisInputPointerForGame(input));
+
+    input.m_bPointerCaptured = true;
+    TEST_FALSE(kisInputPointerForGame(input));
+
+    kisInputEndFrame(input);
+    TEST_FALSE(kisInputButtonPressed(input, kisPointerButton::Primary));
+    TEST_TRUE(input.m_bButtonDown[(uint32_t)kisPointerButton::Primary]);
+    TEST_FALSE(kisInputKeyPressed(input, 'r'));
+    TEST_TRUE(kisInputPointerForGame(input));
+}
+
+//--------------------------------------------------------------------------
+// A row 1 bar sits just above the row 0 bar, a gap between them.
+//--------------------------------------------------------------------------
+TEST(Toolbar, SecondRowAbove)
+{
+    kisScreenRect buttons0[5];
+    kisScreenRect buttons1[4];
+    const kisScreenRect bar0 = kisToolbarLayout(800.0f, 600.0f, 2.0f, 5, buttons0);
+    const kisScreenRect bar1 = kisToolbarLayout(800.0f, 600.0f, 2.0f, 4, buttons1, 1);
+    TEST_APPROX_EQUAL(bar1.m_max.y, bar0.m_min.y - k_kisToolbarGap * 2.0f, 1e-3f);
+    TEST_APPROX_EQUAL(bar1.m_max.y - bar1.m_min.y, bar0.m_max.y - bar0.m_min.y, 1e-3f);
+    TEST_APPROX_EQUAL(bar1.m_min.x + bar1.m_max.x, 800.0f, 1.0f);
+}

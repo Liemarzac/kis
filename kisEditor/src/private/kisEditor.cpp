@@ -137,3 +137,13 @@ void kisEditorResize(unsigned int width, unsigned int height)
     kisGraphicsResize(width, height);
 }
 
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEditorSetContentScale(float contentScale)
+{
+    if(g_kisEditor != nullptr)
+    {
+        kisWorldSetContentScale(*g_kisEditor->m_world, contentScale);
+    }
+}
