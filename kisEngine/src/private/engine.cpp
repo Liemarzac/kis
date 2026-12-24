@@ -123,6 +123,56 @@ void kisEngineKey(unsigned int character)
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
+void kisEngineKeyState(unsigned int character, int down)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisInputKeyState(kisWorldGetInput(*g_kisEngine->m_world), character, down != 0);
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEngineReleaseKeys(void)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisInputReleaseKeys(kisWorldGetInput(*g_kisEngine->m_world));
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEnginePan(float dx, float dy)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisInputPan(kisWorldGetInput(*g_kisEngine->m_world), dx, dy);
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEngineZoom(float factor)
+{
+    if(g_kisEngine != nullptr && factor > 0.0f)
+    {
+        kisInputZoom(kisWorldGetInput(*g_kisEngine->m_world), factor);
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEngineRotate(float angle)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisInputRotate(kisWorldGetInput(*g_kisEngine->m_world), angle);
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 void kisEngineSetContentScale(float contentScale)
 {
     if(g_kisEngine != nullptr)

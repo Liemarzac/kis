@@ -14,10 +14,20 @@ enum class kisPointerButton : uint8_t
 };
 
 const uint32_t k_kisInputMaxKeysPerFrame = 16;
+const uint32_t k_kisInputMaxKeysDown = 8;
+
+// Keys that type no character, as macOS reports them (its function-key range).
+const uint32_t k_kisKeyUp = 0xF700;
+const uint32_t k_kisKeyDown = 0xF701;
+const uint32_t k_kisKeyLeft = 0xF702;
+const uint32_t k_kisKeyRight = 0xF703;
 
 //--------------------------------------------------------------------------
-// What the player did since the previous frame, from the app's pointer and key events. The pointer's
-// position is in the view, from (0, 0) at its top left to (1, 1) at its bottom right.
+// What the player did since the previous frame, from the app's pointer, key and gesture events. The
+// pointer's position is in the view, from (0, 0) at its top left to (1, 1) at its bottom right. The
+// gestures move the view: m_pan is how far its content was dragged, in view heights (positive x right,
+// positive y down); m_zoom is how much it was scaled up (1 for no change); m_rotate is how far it was
+// turned, in radians anticlockwise.
 //--------------------------------------------------------------------------
 struct kisInput
 {
@@ -29,6 +39,11 @@ struct kisInput
     bool m_bButtonReleased[(uint32_t)kisPointerButton::Count] = {};    // Went up this frame.
     uint32_t m_keysPressed[k_kisInputMaxKeysPerFrame] = {};            // Characters typed this frame, lower case.
     uint32_t m_nKeysPressed = 0;
+    uint32_t m_keysDown[k_kisInputMaxKeysDown] = {};                   // Held down, lower case.
+    uint32_t m_nKeysDown = 0;
+    kisVec2 m_pan = kisVec2(0.0f);
+    float m_zoom = 1.0f;
+    float m_rotate = 0.0f;
 };
 
 //--------------------------------------------------------------------------
@@ -62,6 +77,28 @@ inline bool kisInputKeyPressed(const kisInput& input, uint32_t character)
 }
 
 //--------------------------------------------------------------------------
+// Whether the key, in lower case, is held down.
+//--------------------------------------------------------------------------
+inline bool kisInputKeyDown(const kisInput& input, uint32_t character)
+{
+    for(uint32_t i = 0; i < input.m_nKeysDown; ++i)
+    {
+        if(input.m_keysDown[i] == character)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+inline uint32_t kisInputLowerCase(uint32_t character)
+{
+    return character >= 'A' && character <= 'Z' ? character + ('a' - 'A') : character;
+}
+
+//--------------------------------------------------------------------------
 // The app's events, as they come.
 //--------------------------------------------------------------------------
 inline void kisInputPointerMove(kisInput& input, float x, float y)
@@ -91,14 +128,53 @@ inline void kisInputPointerButton(kisInput& input, kisPointerButton button, bool
 
 inline void kisInputKey(kisInput& input, uint32_t character)
 {
-    if(character >= 'A' && character <= 'Z')
-    {
-        character += 'a' - 'A';
-    }
+    character = kisInputLowerCase(character);
     if(input.m_nKeysPressed < k_kisInputMaxKeysPerFrame)
     {
         input.m_keysPressed[input.m_nKeysPressed++] = character;
     }
+}
+
+// A key going down or up; going down does not type it (kisInputKey does).
+inline void kisInputKeyState(kisInput& input, uint32_t character, bool bDown)
+{
+    character = kisInputLowerCase(character);
+    for(uint32_t i = 0; i < input.m_nKeysDown; ++i)
+    {
+        if(input.m_keysDown[i] == character)
+        {
+            if(!bDown)
+            {
+                input.m_keysDown[i] = input.m_keysDown[--input.m_nKeysDown];
+            }
+            return;
+        }
+    }
+    if(bDown && input.m_nKeysDown < k_kisInputMaxKeysDown)
+    {
+        input.m_keysDown[input.m_nKeysDown++] = character;
+    }
+}
+
+// Every key up, when the app loses the keyboard and would not hear them go up.
+inline void kisInputReleaseKeys(kisInput& input)
+{
+    input.m_nKeysDown = 0;
+}
+
+inline void kisInputPan(kisInput& input, float dx, float dy)
+{
+    input.m_pan += kisVec2(dx, dy);
+}
+
+inline void kisInputZoom(kisInput& input, float factor)
+{
+    input.m_zoom *= factor;
+}
+
+inline void kisInputRotate(kisInput& input, float angle)
+{
+    input.m_rotate += angle;
 }
 
 //--------------------------------------------------------------------------
@@ -113,4 +189,7 @@ inline void kisInputEndFrame(kisInput& input)
     }
     input.m_nKeysPressed = 0;
     input.m_bPointerCaptured = false;
+    input.m_pan = kisVec2(0.0f);
+    input.m_zoom = 1.0f;
+    input.m_rotate = 0.0f;
 }

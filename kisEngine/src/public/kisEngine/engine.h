@@ -34,6 +34,21 @@ void kisEnginePointerButton(unsigned int button, int down);
 void kisEngineKey(unsigned int character);
 
 //--------------------------------------------------------------------------
+// Keys held down: a key going down (down 1) or up (0), and every key up when the app loses the keyboard.
+// Arrow keys are 0xF700 up, 0xF701 down, 0xF702 left, 0xF703 right.
+//--------------------------------------------------------------------------
+void kisEngineKeyState(unsigned int character, int down);
+void kisEngineReleaseKeys(void);
+
+//--------------------------------------------------------------------------
+// Gestures moving the view: its content dragged by (dx, dy) view heights (x right, y down), scaled up by
+// a factor (above 1 zooms in), turned by an angle in radians (anticlockwise).
+//--------------------------------------------------------------------------
+void kisEnginePan(float dx, float dy);
+void kisEngineZoom(float factor);
+void kisEngineRotate(float angle);
+
+//--------------------------------------------------------------------------
 // Pixels per point of the view's screen (2 on Retina screens), for sizing the user interface.
 //--------------------------------------------------------------------------
 void kisEngineSetContentScale(float contentScale);

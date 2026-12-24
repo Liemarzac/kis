@@ -15,6 +15,7 @@ class GameViewController: NSViewController {
 
     var renderer: KisRenderer!
     var keyMonitor: Any?
+    var resignObserver: Any?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -67,16 +68,58 @@ class GameViewController: NSViewController {
         engineParams.deallocate()
         kisEngineSetContentScale(Float(mtkView.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 1.0))
 
-        // Pointer moves anywhere over the view, and keys typed while the window is in front.
+        // Pointer moves anywhere over the view, and keys typed and held while the window is in front.
+        // A key typed again by auto-repeat is typed, but it was already held down.
         mtkView.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self, userInfo: nil))
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { event in
+            guard event.modifierFlags.intersection([.command, .control]).isEmpty else { return event }
             if let characters = event.charactersIgnoringModifiers {
                 for scalar in characters.unicodeScalars {
-                    kisEngineKey(UInt32(scalar.value))
+                    let character = UInt32(scalar.value)
+                    if event.type == .keyDown {
+                        kisEngineKey(character)
+                        if !event.isARepeat {
+                            kisEngineKeyState(character, 1)
+                        }
+                    } else {
+                        kisEngineKeyState(character, 0)
+                    }
                 }
             }
             return nil
         }
+
+        // Keys going up while another window has the keyboard never reach us.
+        resignObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: nil, queue: .main) { _ in
+            kisEngineReleaseKeys()
+        }
+    }
+
+    // MARK: - Camera gestures
+
+    // Scrolling (two fingers on a trackpad, a mouse's wheel) drags the view's content; with Command held,
+    // it zooms. A trackpad's deltas are points; a wheel's are lines, about 10 points each.
+    override func scrollWheel(with event: NSEvent) {
+        let height = view.bounds.height
+        guard height > 0 else { return }
+        let pointsPerDelta: CGFloat = event.hasPreciseScrollingDeltas ? 1.0 : 10.0
+        let dx = event.scrollingDeltaX * pointsPerDelta
+        let dy = event.scrollingDeltaY * pointsPerDelta
+        if event.modifierFlags.contains(.command) {
+            kisEngineZoom(Float(exp(dy * 0.005)))
+        } else {
+            kisEnginePan(Float(dx / height), Float(dy / height))
+        }
+    }
+
+    // Pinching on a trackpad zooms.
+    override func magnify(with event: NSEvent) {
+        kisEngineZoom(Float(1.0 + event.magnification))
+    }
+
+    // Turning two fingers on a trackpad turns the view; the event's rotation is in degrees, anticlockwise.
+    override func rotate(with event: NSEvent) {
+        kisEngineRotate(Float(Double(event.rotation) * Double.pi / 180.0))
     }
 
     // MARK: - Pointer
