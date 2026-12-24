@@ -8,6 +8,7 @@
 import UIKit
 import MetalKit
 import KisEngine
+import KisRail
 
 // Our iOS specific view controller
 class GameViewController: UIViewController {
@@ -48,6 +49,7 @@ class GameViewController: UIViewController {
 
         copyStringToCCharArray(swiftString: dataPath, charArray: &engineParams.pointee.m_dataPath)
 
+        engineParams.pointee.m_game = kisRailGetGame()
         kisEngineInit(engineParams)
         engineParams.deallocate()
     }

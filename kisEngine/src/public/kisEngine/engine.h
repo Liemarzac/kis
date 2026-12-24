@@ -4,10 +4,13 @@
 extern "C" {
 #endif
 
+struct kisGameInterface;
+
 typedef struct kisEngineInitParams
 {
     const void* m_metalLayer;
     char m_dataPath[256];
+    const struct kisGameInterface* m_game;     // The game to run, from the game library (kisRailGetGame).
 } kisEngineInitParams;
 
 //--------------------------------------------------------------------------
