@@ -23,6 +23,10 @@ struct kisRenderParams
     const kisMeshInstance* m_instances;
     uint32_t m_nInstances;
     const kisMaterial* m_materials;
+    kisMatrix4 m_view;
+    float m_fovY;       // Vertical field of view, radians.
+    float m_nearZ;
+    float m_farZ;
 };
 
 const uint32_t kisMaxNumMeshInstances = 1024;

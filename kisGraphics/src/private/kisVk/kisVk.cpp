@@ -1445,8 +1445,9 @@ void kisVkRender(const kisRenderParams& renderParams)
     frame.m_uniformBufferOffset = 0;
 
     // Setup view and projection matrix.
-    kisMatrix4 view = glm::lookAt(glm::vec3(0.0f, 1.0f, 1.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-    kisMatrix4 projection = glm::perspective(kisDegToRad(45.0f), (float)g_kisVkInfo.m_swapchainSize.width / (float)g_kisVkInfo.m_swapchainSize.height, 0.1f, 10.0f);
+    const kisMatrix4& view = renderParams.m_view;
+    kisMatrix4 projection = glm::perspective(renderParams.m_fovY, (float)g_kisVkInfo.m_swapchainSize.width / (float)g_kisVkInfo.m_swapchainSize.height,
+                                             renderParams.m_nearZ, renderParams.m_farZ);
     projection[1][1] = -projection[1][1];
 
     //
