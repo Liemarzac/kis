@@ -30,17 +30,24 @@ PFN_vkCreateSwapchainKHR g_vulkanFuncPtrCreateSwapchainKHR = nullptr;
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
+struct kisVkMaterialPipeline
+{
+    VkShaderModule m_vsShader;
+    VkShaderModule m_psShader;
+    VkDescriptorSetLayout m_descriptorSetLayout;
+    VkPipelineLayout m_pipelineLayout;
+    VkPipeline m_pipeline;
+};
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 struct kisVkRenderContext
 {
     VkRenderPass m_renderPass;
-    VkPipeline m_pipeline;
-    VkPipelineLayout m_pipelineLayout;
-    VkDescriptorSetLayout m_objectDescriptorSetLayout;
+    kisVkMaterialPipeline m_materialPipelines[(uint32_t)kisMaterialType::Count];
     VkSemaphore m_imageAvailableSemaphore;
     VkSemaphore m_queueExecutedSemaphore;
     VkFence m_queueExecutedFence;
-    VkShaderModule m_vsShader;
-    VkShaderModule m_psShader;
 };
 
 //--------------------------------------------------------------------------
@@ -551,19 +558,21 @@ void kisVkCreateDevice()
     const VkDescriptorPoolSize descriptorPoolSizes[] = {
         {
             .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-            .descriptorCount = k_kisVkMaxNumImages,
+            .descriptorCount = k_kisVkMaxNumImages * k_kisVkMaxDrawsPerFrame,
         },
         {
             .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-            .descriptorCount = k_kisVkMaxNumImages,
+            .descriptorCount = k_kisVkMaxNumImages * k_kisVkMaxDrawsPerFrame,
         },
     };
 
+    // Each frame frees the descriptor sets of its previous use: one set per draw.
     const VkDescriptorPoolCreateInfo descriptorPoolCreateInfo = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+        .flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
         .poolSizeCount = KIS_ARRAY_COUNT(descriptorPoolSizes),
         .pPoolSizes = descriptorPoolSizes,
-        .maxSets = k_kisVkMaxNumImages,
+        .maxSets = k_kisVkMaxNumImages * k_kisVkMaxDrawsPerFrame,
     };
 
     KIS_VK_CHECK(vkCreateDescriptorPool(g_kisVkInfo.m_device, &descriptorPoolCreateInfo, &g_kisVkAllocCallbacks, &g_kisVkInfo.m_descriptorPool));
@@ -601,31 +610,51 @@ void kisVkCreateDevice()
         .finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
     };
 
+    const VkAttachmentDescription depthAttachmentDesc = {
+        .format = k_kisVkDepthFormat,
+        .samples = VK_SAMPLE_COUNT_1_BIT,
+        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+        .storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+        .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+        .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+        .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+        .finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+    };
+
+    const VkAttachmentDescription attachmentDescs[] = {colorAttachmentDesc, depthAttachmentDesc};
+
     const VkAttachmentReference colorAttachmentRef = {
         .attachment = 0,
         .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
     };
 
+    const VkAttachmentReference depthAttachmentRef = {
+        .attachment = 1,
+        .layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+    };
+
     const VkSubpassDescription subpassDesc = {
         .pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS,
         .colorAttachmentCount = 1,
-        .pColorAttachments = &colorAttachmentRef
+        .pColorAttachments = &colorAttachmentRef,
+        .pDepthStencilAttachment = &depthAttachmentRef,
     };
 
+    // The single depth image is shared by all frames: the previous frame's depth writes must finish first.
     const VkSubpassDependency dependency = {
         .srcSubpass = VK_SUBPASS_EXTERNAL,
         .dstSubpass = 0,
-        .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-        .srcAccessMask = 0,
-        .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-        .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+        .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+        .srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+        .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT,
+        .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
     };
 
     const VkRenderPassCreateInfo renderPassCreateInfo = {
         .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
         .pNext = nullptr,
-        .attachmentCount = 1,
-        .pAttachments = &colorAttachmentDesc,
+        .attachmentCount = KIS_ARRAY_COUNT(attachmentDescs),
+        .pAttachments = attachmentDescs,
         .subpassCount = 1,
         .pSubpasses = &subpassDesc,
         .dependencyCount = 1,
@@ -651,48 +680,51 @@ VkShaderModule kisVkCreateShader(const kisFileBuffer& spirVCode)
 }
 
 //--------------------------------------------------------------------------
+// Loads a SPIR-V shader, path relative to the data folder.
 //--------------------------------------------------------------------------
-void kisVKLoadAssets()
+static VkShaderModule kisVkLoadShader(const char* path)
 {
+    kisFileBuffer buffer = kisFileBufferCreate(path);
+    KIS_LOG_ASSERT(buffer.m_data != nullptr, "Could not open shader %s", path);
+    VkShaderModule shader = kisVkCreateShader(buffer);
+    kisFileBufferDestroy(buffer);
+    return shader;
+}
 
-    const uint32_t uniformBufferSize = kisMin(g_kisVkInfo.m_physicalDeviceProperties.limits.maxUniformBufferRange, 64U * 1024U);
-    VkBufferCreateInfo uniformBufferCreateInfo = {
-        .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-        .flags = 0,
-        .size = uniformBufferSize,
-        .usage = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-        .sharingMode = VK_SHARING_MODE_EXCLUSIVE
+//--------------------------------------------------------------------------
+// One descriptor set (set 0) with the given bindings, and a pipeline layout using it.
+//--------------------------------------------------------------------------
+static void kisVkCreatePipelineLayout(const VkDescriptorSetLayoutBinding* bindings, uint32_t nBindings,
+                                      VkDescriptorSetLayout& descriptorSetLayout_out, VkPipelineLayout& pipelineLayout_out)
+{
+    const VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCreateInfo = {
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+        .bindingCount = nBindings,
+        .pBindings = bindings,
     };
 
-    VmaAllocationCreateInfo uniformBufferAllocationInfo = {
-        .flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
-        .usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE
+    KIS_VK_CHECK(vkCreateDescriptorSetLayout(g_kisVkInfo.m_device, &descriptorSetLayoutCreateInfo, &g_kisVkAllocCallbacks, &descriptorSetLayout_out));
+    KIS_MEM_REGISTER_EXTERNAL(descriptorSetLayout_out, kisMemTag::Vulkan, "vulkan_descriptorset_layout");
+
+    const VkPipelineLayoutCreateInfo layoutCreateInfo = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+        .pNext = nullptr,
+        .setLayoutCount = 1,
+        .pSetLayouts = &descriptorSetLayout_out,
+        .pushConstantRangeCount = 0,
+        .pPushConstantRanges = nullptr,
     };
 
-    for(uint32_t i = 0 ; i < g_kisVkInfo.m_nImages; ++ i)
-    {
-        VkBuffer buffer;
-        VmaAllocation alloc;
-        VmaAllocationInfo allocInfo;
-        vmaCreateBuffer(g_kisVkInfo.m_vmaAllocator, &uniformBufferCreateInfo, &uniformBufferAllocationInfo, &buffer, &alloc, &allocInfo);
-        KIS_MEM_REGISTER_EXTERNAL(buffer, kisMemTag::Vulkan, "uniform_buffer");
-        KIS_MEM_REGISTER_EXTERNAL(alloc, kisMemTag::Vulkan, "uniform_buffer_alloc");
-        KIS_ASSERT(allocInfo.pMappedData != nullptr);
-        g_kisVk->m_frames[i].m_uniformBuffer = buffer;
-        g_kisVk->m_frames[i].m_uniformBufferAlloc = alloc;
-        g_kisVk->m_frames[i].m_uniformBufferMapped = (kisByte*)allocInfo.pMappedData;
-        g_kisVk->m_frames[i].m_uniformBufferOffset = 0;
-        g_kisVk->m_frames[i].m_uniformBufferSize = uniformBufferSize;
-    }
+    KIS_VK_CHECK(vkCreatePipelineLayout(g_kisVkInfo.m_device, &layoutCreateInfo, &g_kisVkAllocCallbacks, &pipelineLayout_out));
+    KIS_MEM_REGISTER_EXTERNAL(pipelineLayout_out, kisMemTag::Vulkan, "vulkan_pipeline_layout");
+}
 
-    kisFileBuffer vsBuffer = kisFileBufferCreate("triangle/triangle_vert.spv");
-    g_kisVkRenderContext.m_vsShader = kisVkCreateShader(vsBuffer);
-    kisFileBufferDestroy(vsBuffer);
-
-    kisFileBuffer psBuffer = kisFileBufferCreate("triangle/triangle_frag.spv");
-    g_kisVkRenderContext.m_psShader = kisVkCreateShader(psBuffer);
-    kisFileBufferDestroy(psBuffer);
-
+//--------------------------------------------------------------------------
+// A pipeline drawing triangle lists of kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent in the main
+// render pass, with back-face culling and depth test and write.
+//--------------------------------------------------------------------------
+static VkPipeline kisVkCreateMeshPipeline(VkShaderModule vsShader, VkShaderModule psShader, VkPipelineLayout layout)
+{
     const VkVertexInputBindingDescription vertexInputBindingDescription = {
         .binding = 0,
         .stride = sizeof(kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent),
@@ -743,14 +775,14 @@ void kisVKLoadAssets()
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
             .pNext = nullptr,
             .stage = VK_SHADER_STAGE_VERTEX_BIT,
-            .module = g_kisVkRenderContext.m_vsShader,
+            .module = vsShader,
             .pName = "main",
         },
         {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
             .pNext = nullptr,
             .stage = VK_SHADER_STAGE_FRAGMENT_BIT,
-            .module = g_kisVkRenderContext.m_psShader,
+            .module = psShader,
             .pName = "main",
         }
     };
@@ -838,7 +870,78 @@ void kisVKLoadAssets()
         .blendConstants[3] = 0.0f,
     };
 
-    const VkDescriptorSetLayoutBinding objectDescriptorSetLayoutBindings[] = {
+    const VkPipelineDepthStencilStateCreateInfo depthStencilStateCreateInfo = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
+        .depthTestEnable = VK_TRUE,
+        .depthWriteEnable = VK_TRUE,
+        .depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL,
+        .depthBoundsTestEnable = VK_FALSE,
+        .stencilTestEnable = VK_FALSE,
+    };
+
+    VkGraphicsPipelineCreateInfo pipelineCreateInfo = {
+        .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
+        .pNext = nullptr,
+        .stageCount = 2,
+        .pStages = shaderStages,
+        .pVertexInputState = &vertexInfoStateCreateInfo,
+        .pInputAssemblyState = &inputAssemblyCreateInfo,
+        .pViewportState = &viewportStateCreateInfo,
+        .pRasterizationState = &rasterizationStateCreateInfo,
+        .pMultisampleState = &multisamplingStateCreateInfo,
+        .pDepthStencilState = &depthStencilStateCreateInfo,
+        .pColorBlendState = &colorBlendStateCreateInfo,
+        .pDynamicState = &dynamicStateCreateInfo,
+        .layout = layout,
+        .renderPass = g_kisVkRenderContext.m_renderPass,
+        .subpass = 0,
+        .basePipelineHandle = VK_NULL_HANDLE,
+        .basePipelineIndex = -1,
+    };
+
+    VkPipeline pipeline;
+    KIS_VK_CHECK(vkCreateGraphicsPipelines(g_kisVkInfo.m_device, VK_NULL_HANDLE, 1, &pipelineCreateInfo, &g_kisVkAllocCallbacks, &pipeline));
+    KIS_MEM_REGISTER_EXTERNAL(pipeline, kisMemTag::Vulkan, "vulkan_pipeline");
+    return pipeline;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisVKLoadAssets()
+{
+
+    const uint32_t uniformBufferSize = kisMin(g_kisVkInfo.m_physicalDeviceProperties.limits.maxUniformBufferRange, 64U * 1024U);
+    VkBufferCreateInfo uniformBufferCreateInfo = {
+        .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+        .flags = 0,
+        .size = uniformBufferSize,
+        .usage = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+        .sharingMode = VK_SHARING_MODE_EXCLUSIVE
+    };
+
+    VmaAllocationCreateInfo uniformBufferAllocationInfo = {
+        .flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
+        .usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE
+    };
+
+    for(uint32_t i = 0 ; i < g_kisVkInfo.m_nImages; ++ i)
+    {
+        VkBuffer buffer;
+        VmaAllocation alloc;
+        VmaAllocationInfo allocInfo;
+        vmaCreateBuffer(g_kisVkInfo.m_vmaAllocator, &uniformBufferCreateInfo, &uniformBufferAllocationInfo, &buffer, &alloc, &allocInfo);
+        KIS_MEM_REGISTER_EXTERNAL(buffer, kisMemTag::Vulkan, "uniform_buffer");
+        KIS_MEM_REGISTER_EXTERNAL(alloc, kisMemTag::Vulkan, "uniform_buffer_alloc");
+        KIS_ASSERT(allocInfo.pMappedData != nullptr);
+        g_kisVk->m_frames[i].m_uniformBuffer = buffer;
+        g_kisVk->m_frames[i].m_uniformBufferAlloc = alloc;
+        g_kisVk->m_frames[i].m_uniformBufferMapped = (kisByte*)allocInfo.pMappedData;
+        g_kisVk->m_frames[i].m_uniformBufferOffset = 0;
+        g_kisVk->m_frames[i].m_uniformBufferSize = uniformBufferSize;
+    }
+
+    // Set 0 of every material: binding 0 is the object's uniform buffer, binding 1 its texture if it has one.
+    const VkDescriptorSetLayoutBinding descriptorSetLayoutBindings[] = {
         {
             .binding = 0,
             .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
@@ -855,78 +958,54 @@ void kisVKLoadAssets()
         }
     };
 
-    const VkDescriptorSetLayoutCreateInfo objectDescriptorSetLayoutCreateInfo = {
-        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-        .bindingCount = KIS_ARRAY_COUNT(objectDescriptorSetLayoutBindings),
-        .pBindings = objectDescriptorSetLayoutBindings,
+    struct kisVkMaterialPipelineDesc
+    {
+        const char* m_vsPath;
+        const char* m_psPath;
+        uint32_t m_nBindings;
     };
 
-    KIS_VK_CHECK(vkCreateDescriptorSetLayout(g_kisVkInfo.m_device, &objectDescriptorSetLayoutCreateInfo, &g_kisVkAllocCallbacks, &g_kisVkRenderContext.m_objectDescriptorSetLayout));
-    KIS_MEM_REGISTER_EXTERNAL(g_kisVkRenderContext.m_objectDescriptorSetLayout, kisMemTag::Vulkan, "vulkan_descriptorset_layout");
-
-    const VkDescriptorSetLayout pipelineDescriptorSetLayouts[] = {
-        g_kisVkRenderContext.m_objectDescriptorSetLayout,
+    // Indexed by kisMaterialType.
+    const kisVkMaterialPipelineDesc materialPipelineDescs[] = {
+        {"triangle/triangle_vert.spv", "triangle/triangle_frag.spv", 2},                // Textured
+        {"vertexcolor/vertexcolor_vert.spv", "vertexcolor/vertexcolor_frag.spv", 1},    // VertexColor
     };
+    static_assert(KIS_ARRAY_COUNT(materialPipelineDescs) == (size_t)kisMaterialType::Count, "One pipeline per material type");
 
-    const VkPipelineLayoutCreateInfo layoutCreateInfo = {
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-        .pNext = nullptr,
-        .setLayoutCount = KIS_ARRAY_COUNT(pipelineDescriptorSetLayouts),
-        .pSetLayouts = pipelineDescriptorSetLayouts,
-        .pushConstantRangeCount = 0,
-        .pPushConstantRanges = nullptr,
-    };
-
-    KIS_VK_CHECK(vkCreatePipelineLayout(g_kisVkInfo.m_device, &layoutCreateInfo, &g_kisVkAllocCallbacks, &g_kisVkRenderContext.m_pipelineLayout));
-    KIS_MEM_REGISTER_EXTERNAL(g_kisVkRenderContext.m_pipelineLayout, kisMemTag::Vulkan, "vulkan_pipeline_layout");
-
-    VkGraphicsPipelineCreateInfo pipelineCreateInfo = {
-        .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
-        .pNext = nullptr,
-        .stageCount = 2,
-        .pStages = shaderStages,
-        .pVertexInputState = &vertexInfoStateCreateInfo,
-        .pInputAssemblyState = &inputAssemblyCreateInfo,
-        .pViewportState = &viewportStateCreateInfo,
-        .pRasterizationState = &rasterizationStateCreateInfo,
-        .pMultisampleState = &multisamplingStateCreateInfo,
-        .pDepthStencilState = nullptr,
-        .pColorBlendState = &colorBlendStateCreateInfo,
-        .pDynamicState = &dynamicStateCreateInfo,
-        .layout = g_kisVkRenderContext.m_pipelineLayout,
-        .renderPass = g_kisVkRenderContext.m_renderPass,
-        .subpass = 0,
-        .basePipelineHandle = VK_NULL_HANDLE,
-        .basePipelineIndex = -1,
-    };
-
-    KIS_VK_CHECK(vkCreateGraphicsPipelines(g_kisVkInfo.m_device, VK_NULL_HANDLE, 1, &pipelineCreateInfo, &g_kisVkAllocCallbacks, &g_kisVkRenderContext.m_pipeline));
-    KIS_MEM_REGISTER_EXTERNAL(g_kisVkRenderContext.m_pipeline, kisMemTag::Vulkan, "vulkan_pipeline");
+    for(uint32_t iType = 0; iType < (uint32_t)kisMaterialType::Count; ++iType)
+    {
+        const kisVkMaterialPipelineDesc& desc = materialPipelineDescs[iType];
+        kisVkMaterialPipeline& materialPipeline = g_kisVkRenderContext.m_materialPipelines[iType];
+        materialPipeline.m_vsShader = kisVkLoadShader(desc.m_vsPath);
+        materialPipeline.m_psShader = kisVkLoadShader(desc.m_psPath);
+        kisVkCreatePipelineLayout(descriptorSetLayoutBindings, desc.m_nBindings, materialPipeline.m_descriptorSetLayout, materialPipeline.m_pipelineLayout);
+        materialPipeline.m_pipeline = kisVkCreateMeshPipeline(materialPipeline.m_vsShader, materialPipeline.m_psShader, materialPipeline.m_pipelineLayout);
+    }
 }
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 void kisVkUnloadAssets()
 {
-    KIS_MEM_UNREGISTER_EXTERNAL(g_kisVkRenderContext.m_pipeline);
-    vkDestroyPipeline(g_kisVkInfo.m_device, g_kisVkRenderContext.m_pipeline, &g_kisVkAllocCallbacks);
-    g_kisVkRenderContext.m_pipeline = VK_NULL_HANDLE;
+    for(kisVkMaterialPipeline& materialPipeline : g_kisVkRenderContext.m_materialPipelines)
+    {
+        KIS_MEM_UNREGISTER_EXTERNAL(materialPipeline.m_pipeline);
+        vkDestroyPipeline(g_kisVkInfo.m_device, materialPipeline.m_pipeline, &g_kisVkAllocCallbacks);
 
-    KIS_MEM_UNREGISTER_EXTERNAL(g_kisVkRenderContext.m_pipelineLayout);
-    vkDestroyPipelineLayout(g_kisVkInfo.m_device, g_kisVkRenderContext.m_pipelineLayout, &g_kisVkAllocCallbacks);
-    g_kisVkRenderContext.m_pipelineLayout = VK_NULL_HANDLE;
-    
-    KIS_MEM_UNREGISTER_EXTERNAL(g_kisVkRenderContext.m_objectDescriptorSetLayout);
-    vkDestroyDescriptorSetLayout(g_kisVkInfo.m_device, g_kisVkRenderContext.m_objectDescriptorSetLayout, &g_kisVkAllocCallbacks);
-    g_kisVkRenderContext.m_objectDescriptorSetLayout = VK_NULL_HANDLE;
+        KIS_MEM_UNREGISTER_EXTERNAL(materialPipeline.m_pipelineLayout);
+        vkDestroyPipelineLayout(g_kisVkInfo.m_device, materialPipeline.m_pipelineLayout, &g_kisVkAllocCallbacks);
 
-    KIS_MEM_UNREGISTER_EXTERNAL(g_kisVkRenderContext.m_psShader);
-    vkDestroyShaderModule(g_kisVkInfo.m_device, g_kisVkRenderContext.m_psShader, &g_kisVkAllocCallbacks);
-    g_kisVkRenderContext.m_psShader = VK_NULL_HANDLE;
+        KIS_MEM_UNREGISTER_EXTERNAL(materialPipeline.m_descriptorSetLayout);
+        vkDestroyDescriptorSetLayout(g_kisVkInfo.m_device, materialPipeline.m_descriptorSetLayout, &g_kisVkAllocCallbacks);
 
-    KIS_MEM_UNREGISTER_EXTERNAL(g_kisVkRenderContext.m_vsShader);
-    vkDestroyShaderModule(g_kisVkInfo.m_device, g_kisVkRenderContext.m_vsShader, &g_kisVkAllocCallbacks);
-    g_kisVkRenderContext.m_vsShader = VK_NULL_HANDLE;
+        KIS_MEM_UNREGISTER_EXTERNAL(materialPipeline.m_psShader);
+        vkDestroyShaderModule(g_kisVkInfo.m_device, materialPipeline.m_psShader, &g_kisVkAllocCallbacks);
+
+        KIS_MEM_UNREGISTER_EXTERNAL(materialPipeline.m_vsShader);
+        vkDestroyShaderModule(g_kisVkInfo.m_device, materialPipeline.m_vsShader, &g_kisVkAllocCallbacks);
+
+        materialPipeline = {};
+    }
 
     for(uint32_t i = 0 ; i < g_kisVkInfo.m_nImages; ++ i)
     {
@@ -1089,7 +1168,7 @@ void kisVkPrepareResolutionDepth()
         vmaDestroyImage(g_kisVkInfo.m_vmaAllocator, g_kisVkInfo.m_depthImage, g_kisVkInfo.m_depthAlloc);
     }
 
-    const VkFormat depthFormat = VK_FORMAT_D16_UNORM;
+    const VkFormat depthFormat = k_kisVkDepthFormat;
     const VkImageCreateInfo imageCreateInfo = {
         .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
         .pNext = NULL,
@@ -1138,11 +1217,13 @@ void kisVkCreateResolutionFramebuffer()
 {
     for(uint32_t iSwapchainImageView = 0; iSwapchainImageView < g_kisVkInfo.m_swapchainImageViews.num(); iSwapchainImageView++)
     {
+        const VkImageView attachments[] = {g_kisVkInfo.m_swapchainImageViews[iSwapchainImageView], g_kisVkInfo.m_depthImageView};
+
         const VkFramebufferCreateInfo frameBufferCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
             .renderPass = g_kisVkRenderContext.m_renderPass,
-            .attachmentCount = 1,
-            .pAttachments = &g_kisVkInfo.m_swapchainImageViews[iSwapchainImageView],
+            .attachmentCount = KIS_ARRAY_COUNT(attachments),
+            .pAttachments = attachments,
             .width = g_kisVkInfo.m_swapchainSize.width,
             .height = g_kisVkInfo.m_swapchainSize.height,
             .layers = 1,
@@ -1337,8 +1418,9 @@ void kisVkRender(const kisRenderParams& renderParams)
         .pInheritanceInfo = nullptr,
     };
 
-    const VkClearValue clearColor = {
-        .color = {0.0f, 0.0f, 0.0f, 1.0f},
+    const VkClearValue clearValues[] = {
+        {.color = {0.0f, 0.0f, 0.0f, 1.0f}},
+        {.depthStencil = {1.0f, 0}},
     };
 
     vkQueueWaitIdle(g_kisVkInfo.m_graphicsQueue);
@@ -1369,74 +1451,92 @@ void kisVkRender(const kisRenderParams& renderParams)
     //
     // Create draw calls.
 
-    for(uint32_t i = 0; i < renderParams.m_nInstances; i++)
+    for(uint32_t iLayer = 0; iLayer < (uint32_t)kisRenderLayer::Count; ++iLayer)
     {
-        VkDescriptorSet descriptorSet;
+        for(uint32_t iType = 0; iType < (uint32_t)kisMaterialType::Count; ++iType)
+        {
+            const kisVkMaterialPipeline& materialPipeline = g_kisVkRenderContext.m_materialPipelines[iType];
 
-        // Create descriptor sets.
-        const VkDescriptorSetAllocateInfo descriptorSetAllocInfo = {
-            .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
-            .descriptorPool = g_kisVkInfo.m_descriptorPool,
-            .descriptorSetCount = 1,
-            .pSetLayouts = &g_kisVkRenderContext.m_objectDescriptorSetLayout,
-        };
-
-        vkAllocateDescriptorSets(g_kisVkInfo.m_device, &descriptorSetAllocInfo, &descriptorSet);
-        frame.m_descriptorSets.add(descriptorSet);
-
-        const VkDescriptorBufferInfo descriptorBufferInfo = {
-            .buffer = frame.m_uniformBuffer,
-            .offset = frame.m_uniformBufferOffset,
-            .range = sizeof(kisVkUBOObjectVertexBuffer)
-        };
-
-        const kisVkImage& image = g_kisVk->m_images[0];
-        const VkDescriptorImageInfo imageInfo = {
-            .imageView = image.m_view,
-            .sampler = image.m_sampler,
-            .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-        };
-
-        const VkWriteDescriptorSet writeDescriptorSets[] = {
+            for(uint32_t i = 0; i < renderParams.m_nInstances; i++)
             {
-                .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-                .dstSet = descriptorSet,
-                .dstBinding = 0,
-                .dstArrayElement = 0,
-                .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-                .descriptorCount = 1,
-                .pBufferInfo = &descriptorBufferInfo,
-                .pImageInfo = nullptr,
-                .pTexelBufferView = nullptr,
-            },
-            {
-                .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-                .dstSet = descriptorSet,
-                .dstBinding = 1,
-                .dstArrayElement = 0,
-                .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-                .descriptorCount = 1,
-                .pBufferInfo = nullptr,
-                .pImageInfo = &imageInfo,
-                .pTexelBufferView = nullptr,
+                const kisMeshInstance& instance = renderParams.m_instances[i];
+                if(!instance.m_bActive || (uint32_t)instance.m_layer != iLayer)
+                {
+                    continue;
+                }
+
+                const kisMaterial& material = renderParams.m_materials[instance.m_materialHandle.m_index];
+                if((uint32_t)material.m_type != iType)
+                {
+                    continue;
+                }
+
+                VkDescriptorSet descriptorSet;
+                const VkDescriptorSetAllocateInfo descriptorSetAllocInfo = {
+                    .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+                    .descriptorPool = g_kisVkInfo.m_descriptorPool,
+                    .descriptorSetCount = 1,
+                    .pSetLayouts = &materialPipeline.m_descriptorSetLayout,
+                };
+
+                KIS_VK_CHECK(vkAllocateDescriptorSets(g_kisVkInfo.m_device, &descriptorSetAllocInfo, &descriptorSet));
+                frame.m_descriptorSets.add(descriptorSet);
+
+                const VkDescriptorBufferInfo descriptorBufferInfo = {
+                    .buffer = frame.m_uniformBuffer,
+                    .offset = frame.m_uniformBufferOffset,
+                    .range = sizeof(kisVkUBOObjectVertexBuffer)
+                };
+
+                VkWriteDescriptorSet writeDescriptorSets[2];
+                uint32_t nWriteDescriptorSets = 0;
+                writeDescriptorSets[nWriteDescriptorSets++] = {
+                    .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+                    .dstSet = descriptorSet,
+                    .dstBinding = 0,
+                    .dstArrayElement = 0,
+                    .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+                    .descriptorCount = 1,
+                    .pBufferInfo = &descriptorBufferInfo,
+                };
+
+                VkDescriptorImageInfo imageInfo;
+                if(material.m_type == kisMaterialType::Textured)
+                {
+                    const kisVkImage& image = g_kisVk->m_images[material.m_textureHandle.m_index];
+                    imageInfo = {
+                        .sampler = image.m_sampler,
+                        .imageView = image.m_view,
+                        .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                    };
+
+                    writeDescriptorSets[nWriteDescriptorSets++] = {
+                        .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+                        .dstSet = descriptorSet,
+                        .dstBinding = 1,
+                        .dstArrayElement = 0,
+                        .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                        .descriptorCount = 1,
+                        .pImageInfo = &imageInfo,
+                    };
+                }
+
+                vkUpdateDescriptorSets(g_kisVkInfo.m_device, nWriteDescriptorSets, writeDescriptorSets, 0, nullptr);
+
+                kisVkUBOObjectVertexBuffer* ubo = (kisVkUBOObjectVertexBuffer*)(frame.m_uniformBufferMapped + frame.m_uniformBufferOffset);
+                ubo->m_modelViewProj = projection * view * instance.m_orientation;
+
+                frame.m_uniformBufferOffset += sizeof(kisVkUBOObjectVertexBuffer);
+                frame.m_uniformBufferOffset = kisAlignPowerOf2(frame.m_uniformBufferOffset, 16);
+                KIS_ASSERT(frame.m_uniformBufferOffset <= frame.m_uniformBufferSize);
+
+                kisVkDraw& draw = frame.m_draws.add();
+                draw.m_descriptorSet = descriptorSet;
+                draw.m_iMesh = instance.m_meshHandle.m_index;
+                draw.m_materialType = material.m_type;
+                draw.m_layer = instance.m_layer;
             }
-        };
-
-        vkUpdateDescriptorSets(g_kisVkInfo.m_device, KIS_ARRAY_COUNT(writeDescriptorSets), writeDescriptorSets, 0, nullptr);
-
-        // Update uniform buffer.
-        kisByte* writePtr = frame.m_uniformBufferMapped + frame.m_uniformBufferOffset;
-        kisVkUBOObjectVertexBuffer* ubo = (kisVkUBOObjectVertexBuffer*)writePtr;
-
-        kisMatrix4 instanceTransform = renderParams.m_instances[i].m_orientation;
-        ubo->m_modelViewProj = projection * view * instanceTransform;
-
-        frame.m_uniformBufferOffset += sizeof(kisVkUBOObjectVertexBuffer);
-        frame.m_uniformBufferOffset = kisAlignPowerOf2(g_kisVk->m_frames[iImage].m_uniformBufferOffset, 16);
-
-        kisVkDraw& draw = frame.m_draws.add();
-        draw.m_descriptorSet = descriptorSet;
-        draw.m_iMesh = renderParams.m_instances[i].m_meshHandle.m_index;
+        }
     }
 
     KIS_VK_CHECK(vkBeginCommandBuffer(g_kisVkInfo.m_cmdBuffer, &cmdBufferBeginInfo));
@@ -1448,13 +1548,11 @@ void kisVkRender(const kisRenderParams& renderParams)
         .framebuffer = g_kisVkInfo.m_frameBuffers[iImage],
         .renderArea.offset = {0, 0},
         .renderArea.extent = g_kisVkInfo.m_swapchainSize,
-        .clearValueCount = 1,
-        .pClearValues = &clearColor,
+        .clearValueCount = KIS_ARRAY_COUNT(clearValues),
+        .pClearValues = clearValues,
     };
 
     vkCmdBeginRenderPass(g_kisVkInfo.m_cmdBuffer, &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
-
-    vkCmdBindPipeline(g_kisVkInfo.m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, g_kisVkRenderContext.m_pipeline);
 
     const VkViewport viewport = {
         .x = 0.0f,
@@ -1472,9 +1570,41 @@ void kisVkRender(const kisRenderParams& renderParams)
     };
     vkCmdSetScissor(g_kisVkInfo.m_cmdBuffer, 0, 1, &scissor);
 
+    // Draws are sorted by layer, then material type.
+    bool bFirstDraw = true;
+    kisRenderLayer boundLayer = kisRenderLayer::Scene;
+    kisMaterialType boundMaterialType = kisMaterialType::Textured;
+
     for(const kisVkDraw& draw : frame.m_draws)
     {
-        vkCmdBindDescriptorSets(g_kisVkInfo.m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, g_kisVkRenderContext.m_pipelineLayout, 0, 1, &draw.m_descriptorSet, 0, nullptr);
+        if(!bFirstDraw && draw.m_layer != boundLayer)
+        {
+            // A layer is drawn over the previous ones, but depth tested within itself.
+            const VkClearAttachment clearDepth = {
+                .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT,
+                .clearValue = {.depthStencil = {1.0f, 0}},
+            };
+            const VkClearRect clearRect = {
+                .rect = scissor,
+                .baseArrayLayer = 0,
+                .layerCount = 1,
+            };
+            vkCmdClearAttachments(g_kisVkInfo.m_cmdBuffer, 1, &clearDepth, 1, &clearRect);
+        }
+
+        const kisVkMaterialPipeline& materialPipeline = g_kisVkRenderContext.m_materialPipelines[(uint32_t)draw.m_materialType];
+        if(bFirstDraw || draw.m_materialType != boundMaterialType)
+        {
+            vkCmdBindPipeline(g_kisVkInfo.m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, materialPipeline.m_pipeline);
+        }
+
+        boundLayer = draw.m_layer;
+        boundMaterialType = draw.m_materialType;
+        bFirstDraw = false;
+
+        const VkPipelineLayout pipelineLayout = materialPipeline.m_pipelineLayout;
+
+        vkCmdBindDescriptorSets(g_kisVkInfo.m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &draw.m_descriptorSet, 0, nullptr);
 
         const kisVkMesh& mesh = g_kisVk->m_meshes[draw.m_iMesh];
 

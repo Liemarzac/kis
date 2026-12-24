@@ -40,7 +40,16 @@ void kisGraphicsDestroyTexture(kisTextureHandle textureHandle);
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-kisMeshInstanceHandle kisGraphicsAddMeshInstance(kisMeshHandle meshHandle);
+kisMaterialHandle kisGraphicsCreateTexturedMaterial(kisTextureHandle textureHandle);
+kisMaterialHandle kisGraphicsCreateVertexColorMaterial();
+void kisGraphicsDestroyMaterial(kisMaterialHandle materialHandle);
+
+//--------------------------------------------------------------------------
+// Adds an instance of the mesh, drawn with the material in the layer every frame until it is
+// removed. Its orientation starts as the identity.
+//--------------------------------------------------------------------------
+kisMeshInstanceHandle kisGraphicsAddMeshInstance(kisMeshHandle meshHandle, kisMaterialHandle materialHandle, kisRenderLayer layer);
+void kisGraphicsRemoveMeshInstance(kisMeshInstanceHandle meshInstanceHandle);
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
@@ -57,12 +66,13 @@ bool kisGraphicsGetDDSFileInfo(void* ddsData, size_t size, kisDDSFileInfo& info_
 bool kisGraphicsLoadTexture(const char* path, kisTextureHandle& handle_out);
 
 //--------------------------------------------------------------------------
-// What kisGraphicsLoadModel creates from one .kmesh file: a mesh and an instance per submesh, and
-// the submeshes' diffuse textures.
+// What kisGraphicsLoadModel creates from one .kmesh file: per submesh a mesh, a material (textured
+// with its diffuse texture, or vertex colored if it has none) and an instance in the scene layer.
 //--------------------------------------------------------------------------
 struct kisModel
 {
     kisArray<kisMeshHandle> m_meshHandles;
+    kisArray<kisMaterialHandle> m_materialHandles;
     kisArray<kisMeshInstanceHandle> m_meshInstanceHandles;
     kisArray<kisTextureHandle> m_textureHandles;
 };
@@ -74,12 +84,18 @@ struct kisModel
 bool kisGraphicsLoadModel(const char* path, kisModel& model_out);
 
 //--------------------------------------------------------------------------
-// Destroys the model's meshes and textures and empties it.
+// Removes the model's instances, destroys its meshes, materials and textures, and empties it.
 //--------------------------------------------------------------------------
 void kisGraphicsDestroyModel(kisModel& model);
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 void kisGraphicsSetModelOrientation(kisModel& model, const kisMatrix4& orientation);
+
+//--------------------------------------------------------------------------
+// A mesh of the X, Y and Z axes as red, green and blue arrows of length 1 from the origin. Draw it
+// with a vertex color material, usually in the overlay layer, and scale it with its instance.
+//--------------------------------------------------------------------------
+kisMeshHandle kisGraphicsCreateAxisGizmoMesh();
 
 

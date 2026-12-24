@@ -24,6 +24,8 @@
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 const uint32_t k_kisVkMaxNumImages = 3;
+const uint32_t k_kisVkMaxDrawsPerFrame = 256;
+const VkFormat k_kisVkDepthFormat = VK_FORMAT_D16_UNORM;
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
@@ -99,6 +101,8 @@ struct kisVkDraw
     VkDescriptorSet m_descriptorSet;
     uint32_t m_uniformBufferOffset;
     uint32_t m_iMesh;
+    kisMaterialType m_materialType;
+    kisRenderLayer m_layer;
 };
 
 //--------------------------------------------------------------------------

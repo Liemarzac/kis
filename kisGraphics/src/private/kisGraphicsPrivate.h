@@ -5,15 +5,32 @@
 #include <kisCore/kisFixedArray.h>
 #include <kisCore/kisCore.h>
 
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+struct kisMaterial
+{
+    kisMaterialType m_type;
+    kisTextureHandle m_textureHandle;   // Textured only.
+    bool m_bActive;
+};
+
+//--------------------------------------------------------------------------
+// Everything to draw: the instances (inactive ones are skipped) and the materials they refer to.
+//--------------------------------------------------------------------------
 struct kisRenderParams
 {
-    kisMeshInstance* m_instances;
+    const kisMeshInstance* m_instances;
     uint32_t m_nInstances;
+    const kisMaterial* m_materials;
 };
 
 const uint32_t kisMaxNumMeshInstances = 1024;
 typedef kisFixedArray<kisMeshInstance, kisMaxNumMeshInstances> kisMeshInstanceArray;
 extern kisMeshInstanceArray g_kisMeshInstances;
+
+const uint32_t kisMaxNumMaterials = 1024;
+typedef kisFixedArray<kisMaterial, kisMaxNumMaterials> kisMaterialArray;
+extern kisMaterialArray g_kisMaterials;
 
 
 //--------------------------------------------------------------------------

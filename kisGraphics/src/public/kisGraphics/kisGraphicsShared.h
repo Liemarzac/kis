@@ -43,9 +43,40 @@ struct kisTextureHandle
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
+struct kisMaterialHandle
+{
+    uint32_t m_index;
+};
+
+//--------------------------------------------------------------------------
+// How a material shades its mesh. Each type is one pipeline.
+//--------------------------------------------------------------------------
+enum class kisMaterialType : uint32_t
+{
+    Textured,       // The material's texture, sampled with the mesh's UVs.
+    VertexColor,    // The mesh's vertex colors, with light fixed shading. No texture.
+    Count
+};
+
+//--------------------------------------------------------------------------
+// Draw order. Each layer is drawn after the previous one and over it: depth is cleared between
+// layers, so instances only hide each other within a layer.
+//--------------------------------------------------------------------------
+enum class kisRenderLayer : uint32_t
+{
+    Scene,
+    Overlay,        // Gizmos and other editing aids, always visible.
+    Count
+};
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 struct kisMeshInstance
 {
     kisMeshHandle m_meshHandle;
+    kisMaterialHandle m_materialHandle;
+    kisRenderLayer m_layer;
+    bool m_bActive;                 // False once removed: its slot is reused by the next instance added.
     kisMatrix4 m_orientation;
 };
 

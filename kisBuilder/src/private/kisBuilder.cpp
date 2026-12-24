@@ -29,7 +29,7 @@ static const kisBuilderPlatformProfile k_kisBuilderPlatforms[] =
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-static const uint32_t k_kisBuilderMeshProcessorVersion = 2;     // 2: texture references point at .ktex outputs.
+static const uint32_t k_kisBuilderMeshProcessorVersion = 3;     // 2: texture references point at .ktex outputs. 3: V flipped to the GPU's top-left origin.
 static const uint32_t k_kisBuilderTextureProcessorVersion = 1;
 static const uint32_t k_kisBuilderCopyProcessorVersion = 1;
 
@@ -138,6 +138,30 @@ static bool kisBuilderMakeDirs(const char* path)
 
     struct stat info;
     return stat(path, &info) == 0 && S_ISDIR(info.st_mode);
+}
+
+//--------------------------------------------------------------------------
+// Removes the folders of outputRelPath, deepest first, while they are empty: a removed output must
+// not leave an empty folder that would be shipped.
+//--------------------------------------------------------------------------
+static void kisBuilderRemoveEmptyDirs(const char* outputDir, const char* outputRelPath)
+{
+    kisBuilderPathString dir;
+    if(!kisBuilderPathJoin(outputDir, outputRelPath, dir))
+    {
+        return;
+    }
+
+    char* buffer = (char*)dir.c_str();
+    const size_t rootLength = strlen(outputDir);
+    for(char* slash = strrchr(buffer, '/'); slash != nullptr && (size_t)(slash - buffer) > rootLength; slash = strrchr(buffer, '/'))
+    {
+        *slash = '\0';
+        if(rmdir(buffer) != 0)
+        {
+            break;      // Not empty (or not removable): its parents are not empty either.
+        }
+    }
 }
 
 //--------------------------------------------------------------------------
@@ -555,6 +579,7 @@ static kisBuilderResult kisBuilderBuildInto(const kisBuilderPlatformProfile& pla
            kisBuilderPathJoin(outputDir, outputRelPath.c_str(), outputPath) &&
            unlink(outputPath.c_str()) == 0)
         {
+            kisBuilderRemoveEmptyDirs(outputDir, outputRelPath.c_str());
             result.m_nRemoved++;
             kisLog("kisBuilder: removed %s", outputRelPath.c_str());
         }
