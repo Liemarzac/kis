@@ -67,6 +67,12 @@ VkFormat kisVkImageFormat(kisTextureFormat format)
         case kisTextureFormat::BC7:
             return VK_FORMAT_BC7_UNORM_BLOCK;
 
+        case kisTextureFormat::ASTC_4x4:
+            return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+
+        case kisTextureFormat::ASTC_6x6:
+            return VK_FORMAT_ASTC_6x6_UNORM_BLOCK;
+
         default:
             KIS_LOG_ASSERT(false, "Unsupported image format");
             return VK_FORMAT_UNDEFINED;

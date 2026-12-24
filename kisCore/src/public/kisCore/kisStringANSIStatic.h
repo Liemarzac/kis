@@ -16,6 +16,7 @@ public:
     kisStringANSIStatic(const char* str);
 
     void concat(const char* format, ...);
+    void clear();
     const char* c_str() const;
     uint32_t len() const;
     bool operator==(const char* other) const;
@@ -65,6 +66,15 @@ void kisStringANSIStatic<Size>::concat(const char* format, ...)
     }
 
     va_end(args);
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+template<size_t Size>
+void kisStringANSIStatic<Size>::clear()
+{
+    m_buffer[0] = '\0';
+    m_nUsed = 0;
 }
 
 //--------------------------------------------------------------------------

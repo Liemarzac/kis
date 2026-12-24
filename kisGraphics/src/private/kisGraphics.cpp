@@ -6,6 +6,10 @@
 
 #include "kisMem.h"
 
+#include <kisCore/kisFile.h>
+#include <kisCore/kisMeshFile.h>
+#include <kisCore/kisTextureFile.h>
+
 #include <string.h>
 
 //--------------------------------------------------------------------------
@@ -63,10 +67,10 @@ void kisGraphicsDestroyMesh(kisMeshHandle handle)
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-kisTextureHandle kisGraphicsCreateTexture2D(const void* data, size_t size, uint32_t width, uint32_t height, uint32_t mipLevels, kisTextureFormat format)
+kisTextureHandle kisGraphicsCreateTexture2D(const void* data, size_t size, uint32_t width, uint32_t height, uint32_t mipLevels, const uint64_t* mipOffsets, kisTextureFormat format)
 {
     kisTextureHandle handle = {
-        .m_index = kisVkCreateTexture2D(data, size, width, height, mipLevels, format)
+        .m_index = kisVkCreateTexture2D(data, size, width, height, mipLevels, mipOffsets, format)
     };
 
     return handle;
@@ -393,3 +397,134 @@ bool kisGraphicsGetDDSFileInfo(void* ddsData, size_t size, kisDDSFileInfo& info_
     return true;
 }
 
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+static kisTextureFormat kisGraphicsTextureFormat(kisTextureFileFormat format)
+{
+    switch(format)
+    {
+        case kisTextureFileFormat::BC1:         return kisTextureFormat::BC1_RGB;
+        case kisTextureFileFormat::BC7:         return kisTextureFormat::BC7;
+        case kisTextureFileFormat::ASTC_4x4:    return kisTextureFormat::ASTC_4x4;
+        case kisTextureFileFormat::ASTC_6x6:    return kisTextureFormat::ASTC_6x6;
+        default:
+            KIS_LOG_ASSERT(false, "Unknown .ktex format");
+            return kisTextureFormat::BC1_RGB;
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+bool kisGraphicsLoadTexture(const char* path, kisTextureHandle& handle_out)
+{
+    kisFileBuffer fileBuffer = kisFileBufferCreate(path);
+    if(fileBuffer.m_data == nullptr)
+    {
+        kisLogError("Could not open texture %s", path);
+        return false;
+    }
+
+    kisTextureFileView textureFile;
+    bool bLoaded = kisTextureFileParse(fileBuffer.m_data, fileBuffer.m_size, textureFile);
+    if(!bLoaded)
+    {
+        kisLogError("Could not load texture %s", path);
+    }
+    else
+    {
+        const kisTextureFormat format = kisGraphicsTextureFormat(textureFile.m_header->m_format);
+        bLoaded = kisVkIsTextureFormatSupported(format);
+        if(!bLoaded)
+        {
+            kisLogError("Texture %s: this GPU cannot sample its format (%u): was it built for this platform?", path, (uint32_t)textureFile.m_header->m_format);
+        }
+        else
+        {
+            const uint32_t nMips = textureFile.m_header->m_nMips;
+            uint64_t mipOffsets[k_kisTextureFileMaxMips];
+            for(uint32_t i = 0; i < nMips; ++i)
+            {
+                mipOffsets[i] = textureFile.m_mips[i].m_offset;
+            }
+
+            handle_out = kisGraphicsCreateTexture2D(fileBuffer.m_data, fileBuffer.m_size, textureFile.m_header->m_width, textureFile.m_header->m_height,
+                                                    nMips, mipOffsets, format);
+        }
+    }
+
+    kisFileBufferDestroy(fileBuffer);
+    return bLoaded;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+bool kisGraphicsLoadModel(const char* path, kisModel& model_out)
+{
+    kisFileBuffer fileBuffer = kisFileBufferCreate(path);
+    if(fileBuffer.m_data == nullptr)
+    {
+        kisLogError("Could not open mesh %s", path);
+        return false;
+    }
+
+    kisMeshFileView meshFile;
+    if(!kisMeshFileParse(fileBuffer.m_data, fileBuffer.m_size, sizeof(kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent), meshFile))
+    {
+        kisLogError("Could not load mesh %s", path);
+        kisFileBufferDestroy(fileBuffer);
+        return false;
+    }
+
+    for(uint32_t iSubmesh = 0; iSubmesh < meshFile.m_header->m_nSubmeshes; ++iSubmesh)
+    {
+        const kisMeshFileSubmesh& submesh = meshFile.m_submeshes[iSubmesh];
+
+        if(submesh.m_diffuseTexture[0] != '\0')
+        {
+            kisTextureHandle textureHandle;
+            if(kisGraphicsLoadTexture(submesh.m_diffuseTexture, textureHandle))
+            {
+                model_out.m_textureHandles.add(textureHandle);
+            }
+        }
+
+        const kisIndexBufferType indexType = submesh.m_indexType == kisMeshFileIndexType::U16 ? kisIndexBufferType::U16 : kisIndexBufferType::U32;
+        kisMeshHandle meshHandle = kisGraphicsCreateMesh((kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent*)meshFile.vertices(iSubmesh), submesh.m_nVertices,
+                                                         (void*)meshFile.indices(iSubmesh), submesh.m_nIndices, indexType);
+        model_out.m_meshHandles.add(meshHandle);
+        model_out.m_meshInstanceHandles.add(kisGraphicsAddMeshInstance(meshHandle));
+    }
+
+    kisFileBufferDestroy(fileBuffer);
+    return true;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisGraphicsDestroyModel(kisModel& model)
+{
+    for(kisMeshHandle meshHandle : model.m_meshHandles)
+    {
+        kisGraphicsDestroyMesh(meshHandle);
+    }
+
+    for(kisTextureHandle textureHandle : model.m_textureHandles)
+    {
+        kisGraphicsDestroyTexture(textureHandle);
+    }
+
+    model.m_meshHandles.deallocate();
+    model.m_meshInstanceHandles.deallocate();
+    model.m_textureHandles.deallocate();
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisGraphicsSetModelOrientation(kisModel& model, const kisMatrix4& orientation)
+{
+    for(kisMeshInstanceHandle handle : model.m_meshInstanceHandles)
+    {
+        kisGraphicsGetMeshInstance(handle).m_orientation = orientation;
+    }
+}

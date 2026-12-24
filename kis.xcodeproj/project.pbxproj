@@ -33,8 +33,6 @@
 		7A452DD72AE431FF00700DCB /* libkisEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5932B35F4C000A23795 /* libkisEngine.a */; };
 		7A452DFF2AED285900700DCB /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DFE2AED285900700DCB /* Utilities.swift */; };
 		7A452E002AED285900700DCB /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A452DFE2AED285900700DCB /* Utilities.swift */; };
-		7A452E0B2AED443300700DCB /* data in Resources */ = {isa = PBXBuildFile; fileRef = 7A452E0A2AED443300700DCB /* data */; };
-		7A452E0C2AED443300700DCB /* data in Resources */ = {isa = PBXBuildFile; fileRef = 7A452E0A2AED443300700DCB /* data */; };
 		7A452E0E2AEE578100700DCB /* kisRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A452E0D2AEE578100700DCB /* kisRenderer.swift */; };
 		7A452E0F2AEE578200700DCB /* kisRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A452E0D2AEE578100700DCB /* kisRenderer.swift */; };
 		7A45BEAD2B193CB1008C0242 /* kisEditorRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A45BEAC2B193CB1008C0242 /* kisEditorRenderer.swift */; };
@@ -62,9 +60,59 @@
 		7AB361972B12744800DA31E4 /* EditorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB361962B12744800DA31E4 /* EditorViewController.swift */; };
 		7AB361BB2B16A67000DA31E4 /* kisEditor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7AB361BA2B16A67000DA31E4 /* kisEditor.cpp */; };
 		7AB361BE2B17EE9600DA31E4 /* libkisEditor.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7AB361AE2B16A56000DA31E4 /* libkisEditor.a */; };
+		051995F36E55496C69FFFB28 /* kisMeshFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 723DA111E5044E942269EEDA /* kisMeshFile.cpp */; };
+		AF6374641D1520330D056EAD /* kisTextureFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 023DD7C489BADD58B034D77F /* kisTextureFile.cpp */; };
+		386A326A3A2F981AC56470DC /* kisTestMeshFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 58658D6DD3BB258863633168 /* kisTestMeshFile.cpp */; };
+		3D366D1FF9F3DA70C777362B /* kisTestTextureFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9BD030759E2DC1C3AAE5AD77 /* kisTestTextureFile.cpp */; };
+		7151C659B0D391E14EA39F98 /* kisTestArray.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FD6AE914DDD3824AA8314AD8 /* kisTestArray.cpp */; };
+		E821EA3843D86CAF0A1E6513 /* kisBuilder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F768944366ACC4BFCC64D6C3 /* kisBuilder.cpp */; };
+		FE00A88FE09783DF1B7EAB92 /* kisBuilderMesh.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A1C16456D1F13BB3AE82C2E /* kisBuilderMesh.cpp */; };
+		BB10D5D279538AD0ED0BD369 /* kisBuilderTexture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3E10B75F2AC4B2DBA751B1D9 /* kisBuilderTexture.cpp */; };
+		F406DD217C7845FE0A357115 /* astcenc_averages_and_directions.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FC97F33DDBB2F33C190F47BF /* astcenc_averages_and_directions.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		1A7035064090E87D8513D3E6 /* astcenc_block_sizes.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 064D901AE05D5C2D42D5B3DB /* astcenc_block_sizes.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		0FCDD7C70C29A6943F90696F /* astcenc_color_quantize.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 454EF450257859A6D3D9FD79 /* astcenc_color_quantize.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		4AB9482C31924F90EDB56AAB /* astcenc_color_unquantize.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ADB2E2BFF52537587D558A61 /* astcenc_color_unquantize.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		12C71259F30862F750353E43 /* astcenc_compress_symbolic.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2F95EF26032242B8DAA07C7A /* astcenc_compress_symbolic.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		C25A2969A5A9122000679FAC /* astcenc_compute_variance.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3547C508499F9385350E0834 /* astcenc_compute_variance.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		B88074939942A68E2D07A4C8 /* astcenc_decompress_symbolic.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BBD644E6C5B364245A41D15E /* astcenc_decompress_symbolic.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		A9DCA99AAD2B5580A556ACA7 /* astcenc_diagnostic_trace.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C90ED9DE8903AD7A586D3E5E /* astcenc_diagnostic_trace.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		6A1B0162C5BCA80D4FD56364 /* astcenc_entry.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C7C36E7803E333628A6ADEF8 /* astcenc_entry.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		EF4EED1C827746C7816A83AD /* astcenc_find_best_partitioning.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F8EC011BD99C92F97FCC54B6 /* astcenc_find_best_partitioning.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		C9FF8F2ED0E53E6D4DD1027C /* astcenc_ideal_endpoints_and_weights.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 54B4C8FB86C0C1A246DB8CCE /* astcenc_ideal_endpoints_and_weights.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		8C89D6FA1E6103ADF747232B /* astcenc_image.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D1D6F6B990FB32FB9835E2C8 /* astcenc_image.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		519194C25673FC3EC5809C00 /* astcenc_integer_sequence.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9D6BC282248A3C4CA5D6716 /* astcenc_integer_sequence.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		D0907F24641532677E1AD6C7 /* astcenc_mathlib.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EEF15CFE9B03B6F0160A3E29 /* astcenc_mathlib.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		DE4653D02996FAC39F220696 /* astcenc_mathlib_softfloat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4BCAE8541FD21F544F5E9590 /* astcenc_mathlib_softfloat.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		D4FF1659A814196414657A19 /* astcenc_partition_tables.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 162F2FDE525526128B87039D /* astcenc_partition_tables.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		2D08BB68CC88F67EDDE21D3F /* astcenc_percentile_tables.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F6C7DDFC230C30F9F1816996 /* astcenc_percentile_tables.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		F9BC82F0C71D7A6D1FC2404F /* astcenc_pick_best_endpoint_format.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1C5F73D02950657C9DAF6C26 /* astcenc_pick_best_endpoint_format.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		796F1C8F23CBFED833EE0F5B /* astcenc_quantization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C09429AE42890A0C985EBFAA /* astcenc_quantization.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		A637C9895BA2CE3F0BEAFAE3 /* astcenc_symbolic_physical.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CA738A2F5032946D8520CDE3 /* astcenc_symbolic_physical.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		0EC1464D58765713B1AF6BDD /* astcenc_weight_align.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 06F78F3B6BEBDBD59363D88E /* astcenc_weight_align.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		863EE80698323B20E3CD7EB2 /* astcenc_weight_quant_xfer_tables.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1A5D9A6C877FCB808D0EB95A /* astcenc_weight_quant_xfer_tables.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		AD27F8CC07AD0FC13D720B60 /* bc7enc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 86D5128020655D9C38714DBA /* bc7enc.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		5F5E5F110CAADA795DA65A6C /* rgbcx.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DE0C493158427E8C77535DD6 /* rgbcx.cpp */; settings = {COMPILER_FLAGS = "-w -O3 -DNDEBUG"; }; };
+		5A73E1047D8E56E2F0661BDA /* main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ED4EEAB9FC9C360FB541AB0A /* main.cpp */; };
+		8110A7B42AA5BB82E9BD5FF6 /* libkisBuilder.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 33D0460038332B8E9CD8AFBA /* libkisBuilder.a */; };
+		6447B30BF240378D01D5EC8B /* libkisCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A8BD5842B35F48E00A23795 /* libkisCore.a */; };
+		48FAB6EF6639399B6EE777EF /* libkisBuilder.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 33D0460038332B8E9CD8AFBA /* libkisBuilder.a */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		279B4411F17B4D65B2FAA598 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4D0C6DDB4E4E15CEB19891BF;
+			remoteInfo = kisBuild;
+		};
+		034FD0B6D9F882B6B4D78410 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4D0C6DDB4E4E15CEB19891BF;
+			remoteInfo = kisBuild;
+		};
 		7A36CA7F2B35F6FB00A006D8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
@@ -127,6 +175,27 @@
 			proxyType = 1;
 			remoteGlobalIDString = 7A8BD5772B35F48E00A23795;
 			remoteInfo = kisCore;
+		};
+		44735B16AE31A6187B1FEAD6 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 117F4420FC8BE7153E56167B;
+			remoteInfo = kisBuilder;
+		};
+		8046B429E1B10A333FB814CC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7A8BD5772B35F48E00A23795;
+			remoteInfo = kisCore;
+		};
+		902C77238497E1ABDDECC840 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A452D582AE4000000700DCB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 117F4420FC8BE7153E56167B;
+			remoteInfo = kisBuilder;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -248,6 +317,45 @@
 		7AB361BA2B16A67000DA31E4 /* kisEditor.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisEditor.cpp; path = src/private/kisEditor.cpp; sourceTree = "<group>"; };
 		7AB361BC2B16A68200DA31E4 /* kisEditor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisEditor.h; path = src/public/kisEditor/kisEditor.h; sourceTree = "<group>"; };
 		7AB361BD2B16A69000DA31E4 /* module.modulemap */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = "sourcecode.module-map"; name = module.modulemap; path = src/public/module.modulemap; sourceTree = "<group>"; };
+		6D32729D344EB7C0CBBFC2B7 /* kisMeshFile.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisMeshFile.h; path = src/public/kisCore/kisMeshFile.h; sourceTree = "<group>"; };
+		723DA111E5044E942269EEDA /* kisMeshFile.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisMeshFile.cpp; path = src/private/kisMeshFile.cpp; sourceTree = "<group>"; };
+		8FB7223EACA0873F8095D10B /* kisTextureFile.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisTextureFile.h; path = src/public/kisCore/kisTextureFile.h; sourceTree = "<group>"; };
+		023DD7C489BADD58B034D77F /* kisTextureFile.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisTextureFile.cpp; path = src/private/kisTextureFile.cpp; sourceTree = "<group>"; };
+		58658D6DD3BB258863633168 /* kisTestMeshFile.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = kisTestMeshFile.cpp; sourceTree = "<group>"; };
+		9BD030759E2DC1C3AAE5AD77 /* kisTestTextureFile.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisTestTextureFile.cpp; path = kisTestTextureFile.cpp; sourceTree = "<group>"; };
+		FD6AE914DDD3824AA8314AD8 /* kisTestArray.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = kisTestArray.cpp; sourceTree = "<group>"; };
+		C52A055399DC968BD615CE4C /* kisBuilder.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisBuilder.h; path = src/public/kisBuilder/kisBuilder.h; sourceTree = "<group>"; };
+		F63FE980692FDCB4D7657E3B /* kisBuilderPrivate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisBuilderPrivate.h; path = src/private/kisBuilderPrivate.h; sourceTree = "<group>"; };
+		F768944366ACC4BFCC64D6C3 /* kisBuilder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisBuilder.cpp; path = src/private/kisBuilder.cpp; sourceTree = "<group>"; };
+		4A1C16456D1F13BB3AE82C2E /* kisBuilderMesh.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisBuilderMesh.cpp; path = src/private/kisBuilderMesh.cpp; sourceTree = "<group>"; };
+		3E10B75F2AC4B2DBA751B1D9 /* kisBuilderTexture.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = kisBuilderTexture.cpp; path = src/private/kisBuilderTexture.cpp; sourceTree = "<group>"; };
+		FC97F33DDBB2F33C190F47BF /* astcenc_averages_and_directions.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_averages_and_directions.cpp; path = external/astcenc-5.7.1/Source/astcenc_averages_and_directions.cpp; sourceTree = SOURCE_ROOT; };
+		064D901AE05D5C2D42D5B3DB /* astcenc_block_sizes.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_block_sizes.cpp; path = external/astcenc-5.7.1/Source/astcenc_block_sizes.cpp; sourceTree = SOURCE_ROOT; };
+		454EF450257859A6D3D9FD79 /* astcenc_color_quantize.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_color_quantize.cpp; path = external/astcenc-5.7.1/Source/astcenc_color_quantize.cpp; sourceTree = SOURCE_ROOT; };
+		ADB2E2BFF52537587D558A61 /* astcenc_color_unquantize.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_color_unquantize.cpp; path = external/astcenc-5.7.1/Source/astcenc_color_unquantize.cpp; sourceTree = SOURCE_ROOT; };
+		2F95EF26032242B8DAA07C7A /* astcenc_compress_symbolic.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_compress_symbolic.cpp; path = external/astcenc-5.7.1/Source/astcenc_compress_symbolic.cpp; sourceTree = SOURCE_ROOT; };
+		3547C508499F9385350E0834 /* astcenc_compute_variance.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_compute_variance.cpp; path = external/astcenc-5.7.1/Source/astcenc_compute_variance.cpp; sourceTree = SOURCE_ROOT; };
+		BBD644E6C5B364245A41D15E /* astcenc_decompress_symbolic.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_decompress_symbolic.cpp; path = external/astcenc-5.7.1/Source/astcenc_decompress_symbolic.cpp; sourceTree = SOURCE_ROOT; };
+		C90ED9DE8903AD7A586D3E5E /* astcenc_diagnostic_trace.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_diagnostic_trace.cpp; path = external/astcenc-5.7.1/Source/astcenc_diagnostic_trace.cpp; sourceTree = SOURCE_ROOT; };
+		C7C36E7803E333628A6ADEF8 /* astcenc_entry.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_entry.cpp; path = external/astcenc-5.7.1/Source/astcenc_entry.cpp; sourceTree = SOURCE_ROOT; };
+		F8EC011BD99C92F97FCC54B6 /* astcenc_find_best_partitioning.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_find_best_partitioning.cpp; path = external/astcenc-5.7.1/Source/astcenc_find_best_partitioning.cpp; sourceTree = SOURCE_ROOT; };
+		54B4C8FB86C0C1A246DB8CCE /* astcenc_ideal_endpoints_and_weights.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_ideal_endpoints_and_weights.cpp; path = external/astcenc-5.7.1/Source/astcenc_ideal_endpoints_and_weights.cpp; sourceTree = SOURCE_ROOT; };
+		D1D6F6B990FB32FB9835E2C8 /* astcenc_image.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_image.cpp; path = external/astcenc-5.7.1/Source/astcenc_image.cpp; sourceTree = SOURCE_ROOT; };
+		F9D6BC282248A3C4CA5D6716 /* astcenc_integer_sequence.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_integer_sequence.cpp; path = external/astcenc-5.7.1/Source/astcenc_integer_sequence.cpp; sourceTree = SOURCE_ROOT; };
+		EEF15CFE9B03B6F0160A3E29 /* astcenc_mathlib.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_mathlib.cpp; path = external/astcenc-5.7.1/Source/astcenc_mathlib.cpp; sourceTree = SOURCE_ROOT; };
+		4BCAE8541FD21F544F5E9590 /* astcenc_mathlib_softfloat.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_mathlib_softfloat.cpp; path = external/astcenc-5.7.1/Source/astcenc_mathlib_softfloat.cpp; sourceTree = SOURCE_ROOT; };
+		162F2FDE525526128B87039D /* astcenc_partition_tables.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_partition_tables.cpp; path = external/astcenc-5.7.1/Source/astcenc_partition_tables.cpp; sourceTree = SOURCE_ROOT; };
+		F6C7DDFC230C30F9F1816996 /* astcenc_percentile_tables.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_percentile_tables.cpp; path = external/astcenc-5.7.1/Source/astcenc_percentile_tables.cpp; sourceTree = SOURCE_ROOT; };
+		1C5F73D02950657C9DAF6C26 /* astcenc_pick_best_endpoint_format.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_pick_best_endpoint_format.cpp; path = external/astcenc-5.7.1/Source/astcenc_pick_best_endpoint_format.cpp; sourceTree = SOURCE_ROOT; };
+		C09429AE42890A0C985EBFAA /* astcenc_quantization.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_quantization.cpp; path = external/astcenc-5.7.1/Source/astcenc_quantization.cpp; sourceTree = SOURCE_ROOT; };
+		CA738A2F5032946D8520CDE3 /* astcenc_symbolic_physical.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_symbolic_physical.cpp; path = external/astcenc-5.7.1/Source/astcenc_symbolic_physical.cpp; sourceTree = SOURCE_ROOT; };
+		06F78F3B6BEBDBD59363D88E /* astcenc_weight_align.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_weight_align.cpp; path = external/astcenc-5.7.1/Source/astcenc_weight_align.cpp; sourceTree = SOURCE_ROOT; };
+		1A5D9A6C877FCB808D0EB95A /* astcenc_weight_quant_xfer_tables.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = astcenc_weight_quant_xfer_tables.cpp; path = external/astcenc-5.7.1/Source/astcenc_weight_quant_xfer_tables.cpp; sourceTree = SOURCE_ROOT; };
+		86D5128020655D9C38714DBA /* bc7enc.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = bc7enc.cpp; path = external/bc7enc_rdo-b943862/bc7enc.cpp; sourceTree = SOURCE_ROOT; };
+		DE0C493158427E8C77535DD6 /* rgbcx.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = rgbcx.cpp; path = external/bc7enc_rdo-b943862/rgbcx.cpp; sourceTree = SOURCE_ROOT; };
+		ED4EEAB9FC9C360FB541AB0A /* main.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = main.cpp; path = src/tool/main.cpp; sourceTree = "<group>"; };
+		33D0460038332B8E9CD8AFBA /* libkisBuilder.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libkisBuilder.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		426453C2C98C76DF4A08B2E9 /* kisBuild */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = kisBuild; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -314,8 +422,25 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				48FAB6EF6639399B6EE777EF /* libkisBuilder.a in Frameworks */,
 				7A36CA832B35F70B00A006D8 /* libkisCore.a in Frameworks */,
 				7A36CA842B35F71200A006D8 /* libkisGraphics.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A8961CCA02F96962BF4DA6A4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B0E0E0EB03A4437EE55721C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8110A7B42AA5BB82E9BD5FF6 /* libkisBuilder.a in Frameworks */,
+				6447B30BF240378D01D5EC8B /* libkisCore.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -325,6 +450,9 @@
 		7A36CA8C2B5C68A400A006D8 /* kisTest */ = {
 			isa = PBXGroup;
 			children = (
+				58658D6DD3BB258863633168 /* kisTestMeshFile.cpp */,
+				9BD030759E2DC1C3AAE5AD77 /* kisTestTextureFile.cpp */,
+				FD6AE914DDD3824AA8314AD8 /* kisTestArray.cpp */,
 				7A36CA8D2B5C68A400A006D8 /* main.cpp */,
 				7A36CA952B5E621100A006D8 /* kisTestHashMap.cpp */,
 			);
@@ -334,6 +462,7 @@
 		7A452D572AE4000000700DCB = {
 			isa = PBXGroup;
 			children = (
+				3F428D688EEAFE1A11026EA5 /* kisBuilder */,
 				7AB361B12B16A5D300DA31E4 /* kisEditor */,
 				7AB361692B126CCE00DA31E4 /* kis Editor macOS */,
 				7A452E0A2AED443300700DCB /* data */,
@@ -364,6 +493,8 @@
 		7A452D662AE4000200700DCB /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				426453C2C98C76DF4A08B2E9 /* kisBuild */,
+				33D0460038332B8E9CD8AFBA /* libkisBuilder.a */,
 				7A452D652AE4000200700DCB /* kis.app */,
 				7A452D762AE4000200700DCB /* kis.app */,
 				7AB3617E2B126DCE00DA31E4 /* kis Editor macOS.app */,
@@ -401,6 +532,10 @@
 		7A452D952AE4002E00700DCB /* kisCore */ = {
 			isa = PBXGroup;
 			children = (
+				6D32729D344EB7C0CBBFC2B7 /* kisMeshFile.h */,
+				723DA111E5044E942269EEDA /* kisMeshFile.cpp */,
+				8FB7223EACA0873F8095D10B /* kisTextureFile.h */,
+				023DD7C489BADD58B034D77F /* kisTextureFile.cpp */,
 				7A5ACE702BC5E242006FEC53 /* externals */,
 				7A36CA862B4B2E3C00A006D8 /* kisFixedHashMap.h */,
 				7A0B75FE2AFAE2D300CD2584 /* kisFixedArray.h */,
@@ -501,6 +636,43 @@
 			path = kisEditor;
 			sourceTree = "<group>";
 		};
+		3F428D688EEAFE1A11026EA5 /* kisBuilder */ = {
+			isa = PBXGroup;
+			children = (
+				C52A055399DC968BD615CE4C /* kisBuilder.h */,
+				F63FE980692FDCB4D7657E3B /* kisBuilderPrivate.h */,
+				F768944366ACC4BFCC64D6C3 /* kisBuilder.cpp */,
+				4A1C16456D1F13BB3AE82C2E /* kisBuilderMesh.cpp */,
+				3E10B75F2AC4B2DBA751B1D9 /* kisBuilderTexture.cpp */,
+				FC97F33DDBB2F33C190F47BF /* astcenc_averages_and_directions.cpp */,
+				064D901AE05D5C2D42D5B3DB /* astcenc_block_sizes.cpp */,
+				454EF450257859A6D3D9FD79 /* astcenc_color_quantize.cpp */,
+				ADB2E2BFF52537587D558A61 /* astcenc_color_unquantize.cpp */,
+				2F95EF26032242B8DAA07C7A /* astcenc_compress_symbolic.cpp */,
+				3547C508499F9385350E0834 /* astcenc_compute_variance.cpp */,
+				BBD644E6C5B364245A41D15E /* astcenc_decompress_symbolic.cpp */,
+				C90ED9DE8903AD7A586D3E5E /* astcenc_diagnostic_trace.cpp */,
+				C7C36E7803E333628A6ADEF8 /* astcenc_entry.cpp */,
+				F8EC011BD99C92F97FCC54B6 /* astcenc_find_best_partitioning.cpp */,
+				54B4C8FB86C0C1A246DB8CCE /* astcenc_ideal_endpoints_and_weights.cpp */,
+				D1D6F6B990FB32FB9835E2C8 /* astcenc_image.cpp */,
+				F9D6BC282248A3C4CA5D6716 /* astcenc_integer_sequence.cpp */,
+				EEF15CFE9B03B6F0160A3E29 /* astcenc_mathlib.cpp */,
+				4BCAE8541FD21F544F5E9590 /* astcenc_mathlib_softfloat.cpp */,
+				162F2FDE525526128B87039D /* astcenc_partition_tables.cpp */,
+				F6C7DDFC230C30F9F1816996 /* astcenc_percentile_tables.cpp */,
+				1C5F73D02950657C9DAF6C26 /* astcenc_pick_best_endpoint_format.cpp */,
+				C09429AE42890A0C985EBFAA /* astcenc_quantization.cpp */,
+				CA738A2F5032946D8520CDE3 /* astcenc_symbolic_physical.cpp */,
+				06F78F3B6BEBDBD59363D88E /* astcenc_weight_align.cpp */,
+				1A5D9A6C877FCB808D0EB95A /* astcenc_weight_quant_xfer_tables.cpp */,
+				86D5128020655D9C38714DBA /* bc7enc.cpp */,
+				DE0C493158427E8C77535DD6 /* rgbcx.cpp */,
+				ED4EEAB9FC9C360FB541AB0A /* main.cpp */,
+			);
+			path = kisBuilder;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -529,10 +701,12 @@
 				7A452D612AE4000200700DCB /* Sources */,
 				7A452D622AE4000200700DCB /* Frameworks */,
 				7A452D632AE4000200700DCB /* Resources */,
+				EA858DEE2AF9456D65A543DD /* Build Data */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				6FAFF52925E2DE9CF2E52124 /* PBXTargetDependency */,
 				7A452DD52AE430D900700DCB /* PBXTargetDependency */,
 			);
 			name = "kis iOS";
@@ -547,10 +721,12 @@
 				7A452D722AE4000200700DCB /* Sources */,
 				7A452D732AE4000200700DCB /* Frameworks */,
 				7A452D742AE4000200700DCB /* Resources */,
+				D8F7A00298FA3C74F66CA6CA /* Build Data */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				3A95CCF32FD8BAF61882B85E /* PBXTargetDependency */,
 				7A8BD5A42B35F55500A23795 /* PBXTargetDependency */,
 			);
 			name = "kis macOS";
@@ -641,6 +817,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				E1385DF8B033E719ED24A008 /* PBXTargetDependency */,
 				7A36CA802B35F6FB00A006D8 /* PBXTargetDependency */,
 				7A36CA822B35F70300A006D8 /* PBXTargetDependency */,
 			);
@@ -648,6 +825,40 @@
 			productName = kisEngine;
 			productReference = 7AB361AE2B16A56000DA31E4 /* libkisEditor.a */;
 			productType = "com.apple.product-type.library.static";
+		};
+		117F4420FC8BE7153E56167B /* kisBuilder */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B74DF9DAD6AEC43BAA6E8FE9 /* Build configuration list for PBXNativeTarget "kisBuilder" */;
+			buildPhases = (
+				B8A8EE3764B01AEB14196633 /* Sources */,
+				A8961CCA02F96962BF4DA6A4 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = kisBuilder;
+			productName = kisBuilder;
+			productReference = 33D0460038332B8E9CD8AFBA /* libkisBuilder.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+		4D0C6DDB4E4E15CEB19891BF /* kisBuild */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CCFC82201ABADEFBD09F44D7 /* Build configuration list for PBXNativeTarget "kisBuild" */;
+			buildPhases = (
+				B71D9EF9598A54DEAE7D0D94 /* Sources */,
+				9B0E0E0EB03A4437EE55721C /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C8A7AC36F7F4DB26FA0DE81F /* PBXTargetDependency */,
+				19B92703D63E23AD52E6AD59 /* PBXTargetDependency */,
+			);
+			name = kisBuild;
+			productName = kisBuild;
+			productReference = 426453C2C98C76DF4A08B2E9 /* kisBuild */;
+			productType = "com.apple.product-type.tool";
 		};
 /* End PBXNativeTarget section */
 
@@ -683,6 +894,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				4D0C6DDB4E4E15CEB19891BF /* kisBuild */,
+				117F4420FC8BE7153E56167B /* kisBuilder */,
 				7A452D642AE4000200700DCB /* kis iOS */,
 				7A452D752AE4000200700DCB /* kis macOS */,
 				7AB3616A2B126DCE00DA31E4 /* kis Editor macOS */,
@@ -704,7 +917,6 @@
 				7A452D6E2AE4000200700DCB /* Main.storyboard in Resources */,
 				7A452D862AE4000200700DCB /* Assets.xcassets in Resources */,
 				7A452D712AE4000200700DCB /* LaunchScreen.storyboard in Resources */,
-				7A452E0B2AED443300700DCB /* data in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -714,7 +926,6 @@
 			files = (
 				7A452D7E2AE4000200700DCB /* Main.storyboard in Resources */,
 				7A452D872AE4000200700DCB /* Assets.xcassets in Resources */,
-				7A452E0C2AED443300700DCB /* data in Resources */,
 				7A452D852AE4000200700DCB /* ShaderTypes.h in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -730,11 +941,55 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		EA858DEE2AF9456D65A543DD /* Build Data */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Data";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${SRCROOT}/kisBuilder/scripts/kisBuildData.sh\"\n";
+		};
+		D8F7A00298FA3C74F66CA6CA /* Build Data */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Data";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${SRCROOT}/kisBuilder/scripts/kisBuildData.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		7A36CA872B5C68A400A006D8 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				386A326A3A2F981AC56470DC /* kisTestMeshFile.cpp in Sources */,
+				3D366D1FF9F3DA70C777362B /* kisTestTextureFile.cpp in Sources */,
+				7151C659B0D391E14EA39F98 /* kisTestArray.cpp in Sources */,
 				7A36CA962B5E621100A006D8 /* kisTestHashMap.cpp in Sources */,
 				7A36CA8E2B5C68A400A006D8 /* main.cpp in Sources */,
 				7A36CA9B2B679C2500A006D8 /* kisHash.cpp in Sources */,
@@ -770,6 +1025,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				051995F36E55496C69FFFB28 /* kisMeshFile.cpp in Sources */,
+				AF6374641D1520330D056EAD /* kisTextureFile.cpp in Sources */,
 				7A8BD5792B35F48E00A23795 /* kisTime.cpp in Sources */,
 				7A8BD57A2B35F48E00A23795 /* kisMem.cpp in Sources */,
 				7A8BD57B2B35F48E00A23795 /* kisCore.cpp in Sources */,
@@ -819,9 +1076,61 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B8A8EE3764B01AEB14196633 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E821EA3843D86CAF0A1E6513 /* kisBuilder.cpp in Sources */,
+				FE00A88FE09783DF1B7EAB92 /* kisBuilderMesh.cpp in Sources */,
+				BB10D5D279538AD0ED0BD369 /* kisBuilderTexture.cpp in Sources */,
+				F406DD217C7845FE0A357115 /* astcenc_averages_and_directions.cpp in Sources */,
+				1A7035064090E87D8513D3E6 /* astcenc_block_sizes.cpp in Sources */,
+				0FCDD7C70C29A6943F90696F /* astcenc_color_quantize.cpp in Sources */,
+				4AB9482C31924F90EDB56AAB /* astcenc_color_unquantize.cpp in Sources */,
+				12C71259F30862F750353E43 /* astcenc_compress_symbolic.cpp in Sources */,
+				C25A2969A5A9122000679FAC /* astcenc_compute_variance.cpp in Sources */,
+				B88074939942A68E2D07A4C8 /* astcenc_decompress_symbolic.cpp in Sources */,
+				A9DCA99AAD2B5580A556ACA7 /* astcenc_diagnostic_trace.cpp in Sources */,
+				6A1B0162C5BCA80D4FD56364 /* astcenc_entry.cpp in Sources */,
+				EF4EED1C827746C7816A83AD /* astcenc_find_best_partitioning.cpp in Sources */,
+				C9FF8F2ED0E53E6D4DD1027C /* astcenc_ideal_endpoints_and_weights.cpp in Sources */,
+				8C89D6FA1E6103ADF747232B /* astcenc_image.cpp in Sources */,
+				519194C25673FC3EC5809C00 /* astcenc_integer_sequence.cpp in Sources */,
+				D0907F24641532677E1AD6C7 /* astcenc_mathlib.cpp in Sources */,
+				DE4653D02996FAC39F220696 /* astcenc_mathlib_softfloat.cpp in Sources */,
+				D4FF1659A814196414657A19 /* astcenc_partition_tables.cpp in Sources */,
+				2D08BB68CC88F67EDDE21D3F /* astcenc_percentile_tables.cpp in Sources */,
+				F9BC82F0C71D7A6D1FC2404F /* astcenc_pick_best_endpoint_format.cpp in Sources */,
+				796F1C8F23CBFED833EE0F5B /* astcenc_quantization.cpp in Sources */,
+				A637C9895BA2CE3F0BEAFAE3 /* astcenc_symbolic_physical.cpp in Sources */,
+				0EC1464D58765713B1AF6BDD /* astcenc_weight_align.cpp in Sources */,
+				863EE80698323B20E3CD7EB2 /* astcenc_weight_quant_xfer_tables.cpp in Sources */,
+				AD27F8CC07AD0FC13D720B60 /* bc7enc.cpp in Sources */,
+				5F5E5F110CAADA795DA65A6C /* rgbcx.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B71D9EF9598A54DEAE7D0D94 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A73E1047D8E56E2F0661BDA /* main.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		6FAFF52925E2DE9CF2E52124 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4D0C6DDB4E4E15CEB19891BF /* kisBuild */;
+			targetProxy = 279B4411F17B4D65B2FAA598 /* PBXContainerItemProxy */;
+		};
+		3A95CCF32FD8BAF61882B85E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4D0C6DDB4E4E15CEB19891BF /* kisBuild */;
+			targetProxy = 034FD0B6D9F882B6B4D78410 /* PBXContainerItemProxy */;
+		};
 		7A36CA802B35F6FB00A006D8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 7A8BD5772B35F48E00A23795 /* kisCore */;
@@ -866,6 +1175,21 @@
 			isa = PBXTargetDependency;
 			target = 7A8BD5772B35F48E00A23795 /* kisCore */;
 			targetProxy = 7A8BD5AD2B35F5E000A23795 /* PBXContainerItemProxy */;
+		};
+		19B92703D63E23AD52E6AD59 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 117F4420FC8BE7153E56167B /* kisBuilder */;
+			targetProxy = 44735B16AE31A6187B1FEAD6 /* PBXContainerItemProxy */;
+		};
+		C8A7AC36F7F4DB26FA0DE81F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7A8BD5772B35F48E00A23795 /* kisCore */;
+			targetProxy = 8046B429E1B10A333FB814CC /* PBXContainerItemProxy */;
+		};
+		E1385DF8B033E719ED24A008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 117F4420FC8BE7153E56167B /* kisBuilder */;
+			targetProxy = 902C77238497E1ABDDECC840 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1395,8 +1719,11 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 7LMD5965ZQ;
 				HEADER_SEARCH_PATHS = (
+					kisBuilder/src/public,
 					kisCore/src/public,
 					kisGraphics/src/public,
+					external/astcenc-5.7.1/Source,
+					external/bc7enc_rdo-b943862,
 					"external/assimp-5.3.1/include",
 					"${inherited}",
 				);
@@ -1415,8 +1742,11 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 7LMD5965ZQ;
 				HEADER_SEARCH_PATHS = (
+					kisBuilder/src/public,
 					kisCore/src/public,
 					kisGraphics/src/public,
+					external/astcenc-5.7.1/Source,
+					external/bc7enc_rdo-b943862,
 					"external/assimp-5.3.1/include",
 					"${inherited}",
 				);
@@ -1427,6 +1757,98 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		83245DE00623D7294B6EE9FD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "$(NATIVE_ARCH_ACTUAL)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7LMD5965ZQ;
+				MACOSX_DEPLOYMENT_TARGET = 13.3;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				HEADER_SEARCH_PATHS = (
+					kisBuilder/src/public,
+					kisCore/src/public,
+					kisGraphics/src/public,
+					external/astcenc-5.7.1/Source,
+					external/bc7enc_rdo-b943862,
+					external/glm,
+					"external/assimp-5.3.1/include",
+					"${inherited}",
+				);
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		9649749FF8380C4F08867085 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "$(NATIVE_ARCH_ACTUAL)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7LMD5965ZQ;
+				MACOSX_DEPLOYMENT_TARGET = 13.3;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				HEADER_SEARCH_PATHS = (
+					kisBuilder/src/public,
+					kisCore/src/public,
+					kisGraphics/src/public,
+					external/astcenc-5.7.1/Source,
+					external/bc7enc_rdo-b943862,
+					external/glm,
+					"external/assimp-5.3.1/include",
+					"${inherited}",
+				);
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		1DD3E53FAAB24D4C65252A16 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "$(NATIVE_ARCH_ACTUAL)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7LMD5965ZQ;
+				MACOSX_DEPLOYMENT_TARGET = 13.3;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					kisBuilder/src/public,
+					kisCore/src/public,
+					"${inherited}",
+				);
+				OTHER_LDFLAGS = (
+					"-lc++",
+					"external/assimp-5.3.1/lib/libassimp.a",
+					"external/zlib-1.2.13/build/macOS/libz.a",
+				);
+			};
+			name = Debug;
+		};
+		7549B3FDE2A08BEA6DABE626 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "$(NATIVE_ARCH_ACTUAL)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7LMD5965ZQ;
+				MACOSX_DEPLOYMENT_TARGET = 13.3;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					kisBuilder/src/public,
+					kisCore/src/public,
+					"${inherited}",
+				);
+				OTHER_LDFLAGS = (
+					"-lc++",
+					"external/assimp-5.3.1/lib/libassimp.a",
+					"external/zlib-1.2.13/build/macOS/libz.a",
+				);
 			};
 			name = Release;
 		};
@@ -1510,6 +1932,24 @@
 			buildConfigurations = (
 				7AB361AC2B16A56000DA31E4 /* Debug */,
 				7AB361AD2B16A56000DA31E4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B74DF9DAD6AEC43BAA6E8FE9 /* Build configuration list for PBXNativeTarget "kisBuilder" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				83245DE00623D7294B6EE9FD /* Debug */,
+				9649749FF8380C4F08867085 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CCFC82201ABADEFBD09F44D7 /* Build configuration list for PBXNativeTarget "kisBuild" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1DD3E53FAAB24D4C65252A16 /* Debug */,
+				7549B3FDE2A08BEA6DABE626 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

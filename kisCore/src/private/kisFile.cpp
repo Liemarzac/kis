@@ -23,7 +23,9 @@ const char* kisFileDataPath()
 void kisFileOutputFilesystem()
 {
     kisLogTableHeader("Filesystem");
-    for(auto const& dirEntry : std::filesystem::recursive_directory_iterator(g_kisFileDataPath))
+    // Not the throwing constructor: the data folder may not exist yet, e.g. before the editor's first build.
+    std::error_code error;
+    for(auto const& dirEntry : std::filesystem::recursive_directory_iterator(g_kisFileDataPath, error))
     {
         kisLogTableEntry(dirEntry.path().c_str());
     }
