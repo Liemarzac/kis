@@ -9,6 +9,9 @@ struct kisRenderParams
 {
     kisMeshInstance* m_instances;
     uint32_t m_nInstances;
+    const kisMatrix4* m_gizmoTransforms;    // Drawn with m_gizmoMesh, on top of the instances.
+    uint32_t m_nGizmos;
+    kisMeshHandle m_gizmoMesh;
 };
 
 const uint32_t kisMaxNumMeshInstances = 1024;

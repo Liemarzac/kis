@@ -10,6 +10,7 @@
 #include <kisCore/kisMeshFile.h>
 #include <kisCore/kisTextureFile.h>
 
+#include <math.h>
 #include <string.h>
 
 //--------------------------------------------------------------------------
@@ -18,15 +19,132 @@ kisMeshInstanceArray g_kisMeshInstances;
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
+static const uint32_t k_kisGraphicsMaxGizmos = 64;
+static const uint32_t k_kisGraphicsGizmoSegments = 16;          // Around each arrow.
+static const float k_kisGraphicsGizmoShaftRadius = 0.02f;       // Relative to the arrow's length.
+static const float k_kisGraphicsGizmoHeadRadius = 0.06f;
+static const float k_kisGraphicsGizmoHeadLength = 0.2f;
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+static kisMeshHandle g_kisGizmoMesh;
+static kisFixedArray<kisMatrix4, k_kisGraphicsMaxGizmos> g_kisGizmoTransforms;
+
+//--------------------------------------------------------------------------
+// Appends a vertex of the gizmo mesh. Arrows are built along +Z then rotated onto their axis by
+// cycling the coordinates, which keeps the triangles' winding.
+//--------------------------------------------------------------------------
+static void kisGraphicsAddGizmoVertex(kisArray<kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent>& vertices, uint32_t axis,
+                                      const kisVec3& position, const kisVec3& normal)
+{
+    kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent& vertex = vertices.add();
+    for(uint32_t i = 0; i < 3; ++i)
+    {
+        // Axis 2 (Z) is the identity, axis 0 maps local Z to X, axis 1 maps local Z to Y.
+        const uint32_t iSource = (i + 2 - axis) % 3;
+        vertex.m_position[i] = position[iSource];
+        vertex.m_normal[i] = normal[iSource];
+        vertex.m_color[i] = (i == axis) ? 1.0f : 0.0f;
+    }
+}
+
+//--------------------------------------------------------------------------
+// Appends a ring of k_kisGraphicsGizmoSegments vertices around local Z and returns the first one's index.
+//--------------------------------------------------------------------------
+static uint32_t kisGraphicsAddGizmoRing(kisArray<kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent>& vertices, uint32_t axis,
+                                        float z, float radius, float normalZ, bool bRadialNormal)
+{
+    const uint32_t iFirst = vertices.num();
+    for(uint32_t i = 0; i < k_kisGraphicsGizmoSegments; ++i)
+    {
+        const float angle = 2.0f * glm::pi<float>() * (float)i / (float)k_kisGraphicsGizmoSegments;
+        const kisVec3 radial(cosf(angle), sinf(angle), 0.0f);
+        const kisVec3 normal = bRadialNormal ? glm::normalize(radial + kisVec3(0.0f, 0.0f, normalZ)) : kisVec3(0.0f, 0.0f, normalZ);
+        kisGraphicsAddGizmoVertex(vertices, axis, kisVec3(radial.x * radius, radial.y * radius, z), normal);
+    }
+    return iFirst;
+}
+
+//--------------------------------------------------------------------------
+// Triangles joining two rings, ring1 above ring0 along local Z, facing outwards.
+//--------------------------------------------------------------------------
+static void kisGraphicsAddGizmoBand(kisArray<uint16_t>& indices, uint32_t ring0, uint32_t ring1)
+{
+    for(uint32_t i = 0; i < k_kisGraphicsGizmoSegments; ++i)
+    {
+        const uint32_t j = (i + 1) % k_kisGraphicsGizmoSegments;
+        const uint16_t quad[] = {(uint16_t)(ring0 + i), (uint16_t)(ring0 + j), (uint16_t)(ring1 + j),
+                                 (uint16_t)(ring0 + i), (uint16_t)(ring1 + j), (uint16_t)(ring1 + i)};
+        indices.add(quad, KIS_ARRAY_COUNT(quad));
+    }
+}
+
+//--------------------------------------------------------------------------
+// A disc closing a ring, facing down local Z.
+//--------------------------------------------------------------------------
+static void kisGraphicsAddGizmoCap(kisArray<kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent>& vertices, kisArray<uint16_t>& indices,
+                                   uint32_t axis, float z, float radius)
+{
+    const uint32_t ring = kisGraphicsAddGizmoRing(vertices, axis, z, radius, -1.0f, false);
+    const uint32_t center = vertices.num();
+    kisGraphicsAddGizmoVertex(vertices, axis, kisVec3(0.0f, 0.0f, z), kisVec3(0.0f, 0.0f, -1.0f));
+
+    for(uint32_t i = 0; i < k_kisGraphicsGizmoSegments; ++i)
+    {
+        const uint32_t j = (i + 1) % k_kisGraphicsGizmoSegments;
+        const uint16_t triangle[] = {(uint16_t)center, (uint16_t)(ring + j), (uint16_t)(ring + i)};
+        indices.add(triangle, KIS_ARRAY_COUNT(triangle));
+    }
+}
+
+//--------------------------------------------------------------------------
+// One mesh with the three arrows, each of length 1 from the origin: a capped cylinder and a cone.
+//--------------------------------------------------------------------------
+static kisMeshHandle kisGraphicsCreateGizmoMesh()
+{
+    kisArray<kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent> vertices;
+    kisArray<uint16_t> indices;
+
+    const float shaftLength = 1.0f - k_kisGraphicsGizmoHeadLength;
+    // The cone's side normals lean towards the tip by its slope.
+    const float headNormalZ = k_kisGraphicsGizmoHeadRadius / k_kisGraphicsGizmoHeadLength;
+
+    for(uint32_t axis = 0; axis < 3; ++axis)
+    {
+        // Shaft.
+        kisGraphicsAddGizmoCap(vertices, indices, axis, 0.0f, k_kisGraphicsGizmoShaftRadius);
+        const uint32_t shaftBottom = kisGraphicsAddGizmoRing(vertices, axis, 0.0f, k_kisGraphicsGizmoShaftRadius, 0.0f, true);
+        const uint32_t shaftTop = kisGraphicsAddGizmoRing(vertices, axis, shaftLength, k_kisGraphicsGizmoShaftRadius, 0.0f, true);
+        kisGraphicsAddGizmoBand(indices, shaftBottom, shaftTop);
+
+        // Head: the tip is a ring of zero radius, so each side triangle gets its own normal there.
+        kisGraphicsAddGizmoCap(vertices, indices, axis, shaftLength, k_kisGraphicsGizmoHeadRadius);
+        const uint32_t headBase = kisGraphicsAddGizmoRing(vertices, axis, shaftLength, k_kisGraphicsGizmoHeadRadius, headNormalZ, true);
+        const uint32_t headTip = kisGraphicsAddGizmoRing(vertices, axis, 1.0f, 0.0f, headNormalZ, true);
+        kisGraphicsAddGizmoBand(indices, headBase, headTip);
+    }
+
+    KIS_ASSERT(vertices.num() <= UINT16_MAX);
+    kisMeshHandle handle = kisGraphicsCreateMesh(vertices.dataPointer(), vertices.num(), indices.dataPointer(), indices.num(), kisIndexBufferType::U16);
+
+    vertices.deallocate();
+    indices.deallocate();
+    return handle;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 void kisGraphicsInit(const void* metalLayer)
 {
     kisVkInit(metalLayer);
+    g_kisGizmoMesh = kisGraphicsCreateGizmoMesh();
 }
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 void kisGraphicsShutdown()
 {
+    kisGraphicsDestroyMesh(g_kisGizmoMesh);
     kisVkShutdown();
 }
 
@@ -37,7 +155,20 @@ void kisGraphicsRender()
     kisRenderParams renderParams;
     renderParams.m_instances = g_kisMeshInstances.dataPointer();
     renderParams.m_nInstances = g_kisMeshInstances.num();
+    renderParams.m_gizmoTransforms = g_kisGizmoTransforms.dataPointer();
+    renderParams.m_nGizmos = g_kisGizmoTransforms.num();
+    renderParams.m_gizmoMesh = g_kisGizmoMesh;
     kisVkRender(renderParams);
+
+    g_kisGizmoTransforms.empty();
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisGraphicsDrawAxisGizmo(const kisMatrix4& transform, float length)
+{
+    KIS_LOG_ASSERT(g_kisGizmoTransforms.num() < k_kisGraphicsMaxGizmos, "Too many gizmos in one frame");
+    g_kisGizmoTransforms.add() = glm::scale(transform, kisVec3(length));
 }
 
 //--------------------------------------------------------------------------

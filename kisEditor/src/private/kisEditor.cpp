@@ -109,6 +109,9 @@ void kisEditorRender()
 
     kisGraphicsSetModelOrientation(g_kisEditor->m_model, orientation);
 
+    // World axes at the origin.
+    kisGraphicsDrawAxisGizmo(kisMatrix4(1.0f), 0.4f);
+
     kisGraphicsRender();
 }
 

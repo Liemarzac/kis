@@ -56,6 +56,9 @@ void kisEngineRender()
 
     kisGraphicsSetModelOrientation(g_kisEngine->m_model, glm::rotate(kisMatrix4(1.0f), zRot, kisVec3(0.0f, 0.0f, 1.0f)));
 
+    // World axes at the origin.
+    kisGraphicsDrawAxisGizmo(kisMatrix4(1.0f), 0.4f);
+
     kisGraphicsRender();
 }
 

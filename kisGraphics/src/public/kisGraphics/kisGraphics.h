@@ -82,4 +82,10 @@ void kisGraphicsDestroyModel(kisModel& model);
 //--------------------------------------------------------------------------
 void kisGraphicsSetModelOrientation(kisModel& model, const kisMatrix4& orientation);
 
+//--------------------------------------------------------------------------
+// Draws the X, Y and Z axes of transform as red, green and blue arrows of the given length, over
+// the scene. Applies to the next kisGraphicsRender only: call it every frame.
+//--------------------------------------------------------------------------
+void kisGraphicsDrawAxisGizmo(const kisMatrix4& transform, float length);
+
 
