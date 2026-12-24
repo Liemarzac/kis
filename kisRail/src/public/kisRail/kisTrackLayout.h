@@ -1,0 +1,46 @@
+#pragma once
+
+#include <kisEngine/kisWorld.h>
+#include <kisRail/kisTrackNetwork.h>
+
+//--------------------------------------------------------------------------
+// Track in the world: the network, and for each of its pieces an entity drawing the model of its type,
+// which every piece of a type shares.
+//--------------------------------------------------------------------------
+struct kisTrackLayout
+{
+    kisTrackNetwork m_network;
+    kisEntityHandle m_entities[k_kisTrackNetworkMaxPieces];     // Per network slot.
+};
+
+//--------------------------------------------------------------------------
+// The model drawing a type of piece: track/track_straight.kmesh, ...
+//--------------------------------------------------------------------------
+const char* kisTrackPieceModel(kisTrackPieceType type);
+
+//--------------------------------------------------------------------------
+// Where a piece is drawn: at its origin, turned to its direction, z above the ground.
+//--------------------------------------------------------------------------
+inline kisTransform kisTrackPieceTransform(const kisTrackPiece& piece, float z = 0.0f)
+{
+    kisTransform transform;
+    transform.m_position = kisVec3(kisTrackPointWorld(piece.m_origin), z);
+    transform.m_rotation = kisQuatFromYaw(kisTrackDirectionAngle(piece.m_direction));
+    return transform;
+}
+
+//--------------------------------------------------------------------------
+// Adds the piece to the network and the world, if kisTrackNetworkCanAdd allows it. Returns its index in
+// the network, or k_kisTrackInvalidPiece, logging why if it is not a clash.
+//--------------------------------------------------------------------------
+uint32_t kisTrackLayoutAdd(kisWorld& world, kisTrackLayout& layout, const kisTrackPiece& piece);
+
+//--------------------------------------------------------------------------
+// Removes the piece from the network and the world.
+//--------------------------------------------------------------------------
+void kisTrackLayoutRemove(kisWorld& world, kisTrackLayout& layout, uint32_t index);
+
+//--------------------------------------------------------------------------
+// Removes every piece.
+//--------------------------------------------------------------------------
+void kisTrackLayoutClear(kisWorld& world, kisTrackLayout& layout);

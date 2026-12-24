@@ -1,22 +1,88 @@
 #include <kisRail/rail.h>
+#include <kisRail/kisRailDemo.h>
 #include <kisRail/kisSignal.h>
+#include <kisRail/kisStation.h>
+#include <kisRail/kisTrackBuilder.h>
+#include <kisRail/kisTrackLayout.h>
 
 #include <kisCore/kisCore.h>
 #include <kisCore/kisMem.h>
 #include <kisEngine/kisGame.h>
+#include <kisEngine/kisToolbar.h>
 #include <kisEngine/kisWorld.h>
 
 //--------------------------------------------------------------------------
-// The railway game's state. For now one signal, stepping through its aspects.
+// The railway game's state: track, starting as a loop with a station (kisRailDemoLayout), that the
+// player builds on, and a signal beside it stepping through its aspects.
 //--------------------------------------------------------------------------
 struct kisRail
 {
+    kisEntityHandle m_ground = k_kisInvalidEntity;
+    kisTrackLayout m_track;
+    kisTrackBuilder m_builder;
+    kisToolbar m_toolbar;
+    kisToolbar m_switches;              // Above the toolbar while the Switch tool is selected.
+    kisToolbar m_stationSizes;          // Above the toolbar while the Station tool is selected.
+    bool m_bToolbarCreated;
+    bool m_bSwitchesCreated;
+    bool m_bStationSizesCreated;
     kisSignal m_signal;
     bool m_bSignalCreated;
     double m_time;          // Seconds since the game started.
 };
 
-const double k_kisRailAspectDuration = 2.0;    // Seconds each aspect is shown.
+const double k_kisRailAspectDuration = 2.0;     // Seconds each aspect is shown.
+const float k_kisRailSignalY = 90.0f;           // Along the loop's second side, which runs south.
+const float k_kisRailSignalOffset = 7.5f;       // From the track's centre line, on the driver's left.
+const float k_kisRailSignalScale = 2.5f;        // To stand beside the chunky track.
+
+//--------------------------------------------------------------------------
+// The tools, in the toolbar's order. Train and Signal come with later milestones: their buttons are
+// disabled until then. Keys 1 to 6 select them too.
+//--------------------------------------------------------------------------
+enum class kisRailTool : uint32_t
+{
+    Track,
+    Switch,
+    Station,
+    Train,
+    Signal,
+    Remove,
+    Count
+};
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+static const char* const s_kisRailToolIcons[(uint32_t)kisRailTool::Count] = {
+    "ui/tool_track.ktex",
+    "ui/tool_switch.ktex",
+    "ui/tool_station.ktex",
+    "ui/tool_train.ktex",
+    "ui/tool_signal.ktex",
+    "ui/tool_remove.ktex",
+};
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+static const bool s_kisRailToolAvailable[(uint32_t)kisRailTool::Count] = {true, true, true, false, false, true};
+
+//--------------------------------------------------------------------------
+// The switches, left and right, in the row above the toolbar.
+//--------------------------------------------------------------------------
+static const char* const s_kisRailSwitchIcons[2] = {
+    "ui/switch_left.ktex",
+    "ui/switch_right.ktex",
+};
+
+//--------------------------------------------------------------------------
+// The station sizes, 1 to 4 platform tracks, in the row above the toolbar.
+//--------------------------------------------------------------------------
+static const char* const s_kisRailStationIcons[k_kisStationMaxPlatformTracks] = {
+    "ui/station_1.ktex",
+    "ui/station_2.ktex",
+    "ui/station_3.ktex",
+    "ui/station_4.ktex",
+};
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
@@ -28,13 +94,42 @@ static void kisRailInit(kisWorld& world)
 {
     g_kisRail = KIS_NEW(kisMemTag::App, "rail") kisRail();
 
-    // The signal at the origin, lamps facing +Y, and the camera on the line in front of it, about at a
-    // train driver's eye level.
-    g_kisRail->m_bSignalCreated = kisSignalCreate(world, kisTransform(), g_kisRail->m_signal);
+    g_kisRail->m_ground = kisWorldAddModel(world, "track/ground.kmesh", kisTransform());
 
+    kisTrackPiece pieces[k_kisRailDemoMaxPieces];
+    const uint32_t nPieces = kisRailDemoLayout(pieces);
+    for(uint32_t i = 0; i < nPieces; ++i)
+    {
+        kisTrackLayoutAdd(world, g_kisRail->m_track, pieces[i]);
+    }
+
+    g_kisRail->m_bToolbarCreated = kisToolbarCreate(s_kisRailToolIcons, (uint32_t)kisRailTool::Count, g_kisRail->m_toolbar);
+    if(g_kisRail->m_bToolbarCreated)
+    {
+        for(uint32_t i = 0; i < (uint32_t)kisRailTool::Count; ++i)
+        {
+            kisToolbarSetEnabled(g_kisRail->m_toolbar, i, s_kisRailToolAvailable[i]);
+        }
+    }
+    g_kisRail->m_bSwitchesCreated = kisToolbarCreate(s_kisRailSwitchIcons, 2, g_kisRail->m_switches);
+    g_kisRail->m_switches.m_row = 1;
+    kisToolbarSetVisible(g_kisRail->m_switches, false);
+    g_kisRail->m_bStationSizesCreated = kisToolbarCreate(s_kisRailStationIcons, k_kisStationMaxPlatformTracks, g_kisRail->m_stationSizes);
+    g_kisRail->m_stationSizes.m_row = 1;
+    kisToolbarSetVisible(g_kisRail->m_stationSizes, false);
+
+    // The signal on the driver's left of the loop's second side (inside the loop), lamps facing the
+    // trains coming down it: the model's lamps face +Y.
+    const float sideX = kisTrackPointWorld(pieces[k_kisRailDemoSecondSide].m_origin).x;
+    kisTransform signalTransform;
+    signalTransform.m_position = kisVec3(sideX + k_kisRailSignalOffset, k_kisRailSignalY, 0.0f);
+    signalTransform.m_scale = kisVec3(k_kisRailSignalScale);
+    g_kisRail->m_bSignalCreated = kisSignalCreate(world, signalTransform, g_kisRail->m_signal);
+
+    // The camera above the south of the layout, looking down over it, as a builder would.
     kisCamera& camera = kisWorldGetCamera(world);
-    camera.m_position = kisVec3(1.8f, 8.0f, 2.8f);
-    camera.m_target = kisVec3(0.0f, 0.0f, 2.6f);
+    camera.m_position = kisVec3(40.0f, -150.0f, 190.0f);
+    camera.m_target = kisVec3(15.0f, 70.0f, 0.0f);
 }
 
 //--------------------------------------------------------------------------
@@ -42,6 +137,44 @@ static void kisRailInit(kisWorld& world)
 static void kisRailUpdate(kisWorld& world, float dt)
 {
     g_kisRail->m_time += dt;
+
+    // The toolbar first: it takes the pointer when it is over it.
+    kisRailTool tool = kisRailTool::Track;
+    if(g_kisRail->m_bToolbarCreated)
+    {
+        const kisInput& input = kisWorldGetInput(world);
+        for(uint32_t i = 0; i < (uint32_t)kisRailTool::Count; ++i)
+        {
+            if(kisInputKeyPressed(input, '1' + i))
+            {
+                kisToolbarSelect(g_kisRail->m_toolbar, i);
+            }
+        }
+        kisToolbarUpdate(world, g_kisRail->m_toolbar);
+        tool = (kisRailTool)g_kisRail->m_toolbar.m_selected;
+    }
+
+    // The switches show while the Switch tool is selected, the station sizes while the Station tool is.
+    kisTrackBuilderChoice choice;
+    if(g_kisRail->m_bSwitchesCreated)
+    {
+        kisToolbarSetVisible(g_kisRail->m_switches, tool == kisRailTool::Switch);
+        kisToolbarUpdate(world, g_kisRail->m_switches);
+        choice.m_switch = g_kisRail->m_switches.m_selected == 0 ? kisTrackPieceType::SwitchLeft : kisTrackPieceType::SwitchRight;
+    }
+    if(g_kisRail->m_bStationSizesCreated)
+    {
+        kisToolbarSetVisible(g_kisRail->m_stationSizes, tool == kisRailTool::Station);
+        kisToolbarUpdate(world, g_kisRail->m_stationSizes);
+        choice.m_nStationTracks = g_kisRail->m_stationSizes.m_selected + 1;
+    }
+
+    const kisTrackBuilderMode builderMode = tool == kisRailTool::Track ? kisTrackBuilderMode::Lay
+                                          : tool == kisRailTool::Switch ? kisTrackBuilderMode::Switch
+                                          : tool == kisRailTool::Station ? kisTrackBuilderMode::Station
+                                          : tool == kisRailTool::Remove ? kisTrackBuilderMode::Remove
+                                          : kisTrackBuilderMode::Off;
+    kisTrackBuilderUpdate(world, g_kisRail->m_builder, g_kisRail->m_track, builderMode, choice);
 
     if(g_kisRail->m_bSignalCreated)
     {
@@ -61,6 +194,25 @@ static void kisRailShutdown(kisWorld& world)
     if(g_kisRail->m_bSignalCreated)
     {
         kisSignalDestroy(world, g_kisRail->m_signal);
+    }
+
+    if(g_kisRail->m_bToolbarCreated)
+    {
+        kisToolbarDestroy(g_kisRail->m_toolbar);
+    }
+    if(g_kisRail->m_bSwitchesCreated)
+    {
+        kisToolbarDestroy(g_kisRail->m_switches);
+    }
+    if(g_kisRail->m_bStationSizesCreated)
+    {
+        kisToolbarDestroy(g_kisRail->m_stationSizes);
+    }
+    kisTrackBuilderDestroy(world, g_kisRail->m_builder, g_kisRail->m_track);
+    kisTrackLayoutClear(world, g_kisRail->m_track);
+    if(g_kisRail->m_ground.m_index != k_kisInvalidEntity.m_index)
+    {
+        kisWorldRemoveEntity(world, g_kisRail->m_ground);
     }
 
     KIS_DELETE(g_kisRail);
