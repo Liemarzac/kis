@@ -27,10 +27,11 @@ enum kisSignalSubmesh : uint32_t
     kisSignalSubmesh_LampYellow,
     kisSignalSubmesh_LampGreen,
     kisSignalSubmesh_LampYellowTop,
+    kisSignalSubmesh_IdPlate,
     kisSignalSubmesh_Count
 };
 
-const uint32_t k_kisSignalNumLamps = kisSignalSubmesh_Count - kisSignalSubmesh_LampRed;
+const uint32_t k_kisSignalNumLamps = kisSignalSubmesh_LampYellowTop - kisSignalSubmesh_LampRed + 1;
 const float k_kisSignalLampLitIntensity = 1.6f;
 const float k_kisSignalLampDarkIntensity = 0.12f;
 

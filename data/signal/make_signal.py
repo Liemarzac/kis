@@ -8,6 +8,7 @@ out_dir = os.path.abspath(sys.argv[sys.argv.index("--") + 1])
 os.makedirs(out_dir, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.filepaths.save_version = 0      # No signal.blend1 backup.
 
 # ---------------------------------------------------------------- textures
 def write_tga(path, size, pixel):
@@ -43,6 +44,78 @@ for name, base in LENSES.items():
     img = bpy.data.images.load(path)
     img.filepath = "//lens_%s.tga" % name     # Relative to the scene.
     images[name] = img
+
+# ---------------------------------------------------------------- identification plate texture
+# The signal's identification: the signal box's prefix over the signal number, black on white.
+PLATE_LINES = ("LS", "123")
+
+FONT = {    # 5x7 glyphs, top row first.
+    "0": (" ### ", "#   #", "#  ##", "# # #", "##  #", "#   #", " ### "),
+    "1": ("  #  ", " ##  ", "  #  ", "  #  ", "  #  ", "  #  ", " ### "),
+    "2": (" ### ", "#   #", "    #", "   # ", "  #  ", " #   ", "#####"),
+    "3": ("#####", "   # ", "  #  ", "   # ", "    #", "#   #", " ### "),
+    "4": ("   # ", "  ## ", " # # ", "#  # ", "#####", "   # ", "   # "),
+    "5": ("#####", "#    ", "#### ", "    #", "    #", "#   #", " ### "),
+    "6": ("  ## ", " #   ", "#    ", "#### ", "#   #", "#   #", " ### "),
+    "7": ("#####", "    #", "   # ", "  #  ", " #   ", " #   ", " #   "),
+    "8": (" ### ", "#   #", "#   #", " ### ", "#   #", "#   #", " ### "),
+    "9": (" ### ", "#   #", "#   #", " ####", "    #", "   # ", " ##  "),
+    "A": (" ### ", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"),
+    "B": ("#### ", "#   #", "#   #", "#### ", "#   #", "#   #", "#### "),
+    "C": (" ### ", "#   #", "#    ", "#    ", "#    ", "#   #", " ### "),
+    "D": ("#### ", "#   #", "#   #", "#   #", "#   #", "#   #", "#### "),
+    "E": ("#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#####"),
+    "F": ("#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#    "),
+    "G": (" ### ", "#   #", "#    ", "# ###", "#   #", "#   #", " ####"),
+    "H": ("#   #", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"),
+    "I": (" ### ", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", " ### "),
+    "J": ("  ###", "   # ", "   # ", "   # ", "   # ", "#  # ", " ##  "),
+    "K": ("#   #", "#  # ", "# #  ", "##   ", "# #  ", "#  # ", "#   #"),
+    "L": ("#    ", "#    ", "#    ", "#    ", "#    ", "#    ", "#####"),
+    "M": ("#   #", "## ##", "# # #", "# # #", "#   #", "#   #", "#   #"),
+    "N": ("#   #", "#   #", "##  #", "# # #", "#  ##", "#   #", "#   #"),
+    "O": (" ### ", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "),
+    "P": ("#### ", "#   #", "#   #", "#### ", "#    ", "#    ", "#    "),
+    "Q": (" ### ", "#   #", "#   #", "#   #", "# # #", "#  # ", " ## #"),
+    "R": ("#### ", "#   #", "#   #", "#### ", "# #  ", "#  # ", "#   #"),
+    "S": (" ####", "#    ", "#    ", " ### ", "    #", "    #", "#### "),
+    "T": ("#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "  #  "),
+    "U": ("#   #", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "),
+    "V": ("#   #", "#   #", "#   #", "#   #", "#   #", " # # ", "  #  "),
+    "W": ("#   #", "#   #", "#   #", "# # #", "# # #", "# # #", " # # "),
+    "X": ("#   #", "#   #", " # # ", "  #  ", " # # ", "#   #", "#   #"),
+    "Y": ("#   #", "#   #", " # # ", "  #  ", "  #  ", "  #  ", "  #  "),
+    "Z": ("#####", "    #", "   # ", "  #  ", " #   ", "#    ", "#####"),
+}
+
+def plate_pixel_function(lines, size):
+    # Glyph cells of 5x7 dots plus a dot of spacing, as large as the widest line allows.
+    dot = min((size * 0.8) / (6 * max(len(l) for l in lines) - 1), (size * 0.8) / (8 * len(lines) - 1))
+    border = size * 0.04
+    ink = set()
+    for iLine, text in enumerate(lines):
+        width = (6 * len(text) - 1) * dot
+        x0 = (size - width) / 2
+        y0 = (size - (8 * len(lines) - 1) * dot) / 2 + iLine * 8 * dot      # From the top.
+        for iChar, c in enumerate(text):
+            for row, bits in enumerate(FONT[c]):
+                for col, bit in enumerate(bits):
+                    if bit == "#":
+                        ink.add((x0 + (iChar * 6 + col) * dot, y0 + row * dot))
+    def pixel(u, v):
+        x, y = u * size, (1.0 - v) * size
+        if x < border or y < border or x > size - border or y > size - border:
+            return (0.03, 0.03, 0.03)
+        for (ix, iy) in ink:
+            if ix <= x < ix + dot and iy <= y < iy + dot:
+                return (0.03, 0.03, 0.03)
+        return (0.92, 0.92, 0.90)
+    return pixel
+
+plate_path = os.path.join(out_dir, "id_plate.tga")
+write_tga(plate_path, 256, plate_pixel_function(PLATE_LINES, 256))
+images["plate"] = bpy.data.images.load(plate_path)
+images["plate"].filepath = "//id_plate.tga"
 
 # ---------------------------------------------------------------- body geometry
 bm = bmesh.new()
@@ -110,6 +183,12 @@ box(bm, -0.03, 0.03, -0.03, POST_R + 0.01, HEAD_ZC - 0.10, HEAD_ZC + 0.10, POST)
 box(bm, -0.39, 0.39, HEAD_Y0 - 0.03, HEAD_Y0 - 0.015, HEAD_ZC - 0.84, HEAD_ZC + 0.84, WHITE)
 box(bm, -0.33, 0.33, HEAD_Y0 - 0.015, HEAD_Y0, HEAD_ZC - 0.78, HEAD_ZC + 0.78, BLACK)
 box(bm, -HEAD_W / 2, HEAD_W / 2, HEAD_Y0, HEAD_Y1, HEAD_ZC - HEAD_H / 2, HEAD_ZC + HEAD_H / 2, BLACK)
+# Identification plate on the front of the post, below the head: a backing plate held by two straps.
+PLATE_W, PLATE_H, PLATE_ZC = 0.32, 0.32, 2.70
+PLATE_Y = POST_R + 0.015
+box(bm, -PLATE_W / 2, PLATE_W / 2, PLATE_Y - 0.01, PLATE_Y, PLATE_ZC - PLATE_H / 2, PLATE_ZC + PLATE_H / 2, WHITE)
+for dz in (-0.10, 0.10):
+    box(bm, -POST_R - 0.01, POST_R + 0.01, -POST_R - 0.01, PLATE_Y - 0.01, PLATE_ZC + dz - 0.015, PLATE_ZC + dz + 0.015, POST)
 for z in LAMP_Z:
     hood(bm, 0.0, z, LENS_R + 0.015, 0.008, HEAD_Y1, HEAD_Y1 + 0.15, BLACK)
 
@@ -159,11 +238,27 @@ def lens(name, texture, cz, segs=24):
     ob.data.use_auto_smooth = False
     return ob
 
-# Bottom to top. kisEngine relies on this order: body, red, yellow, green, top yellow.
+# Bottom to top. kisEngine relies on this order: body, red, yellow, green, top yellow, then the plate.
 lens("lamp_red", "red", LAMP_Z[0])
 lens("lamp_yellow", "yellow", LAMP_Z[1])
 lens("lamp_green", "green", LAMP_Z[2])
 lens("lamp_yellow_top", "yellow", LAMP_Z[3])
+
+# The plate's face, just in front of its backing plate. After the lamps: kisEngine relies on that.
+bm = bmesh.new()
+uv = bm.loops.layers.uv.new("UVMap")
+y = PLATE_Y + 0.002
+corners = [(-PLATE_W / 2, PLATE_ZC - PLATE_H / 2), (PLATE_W / 2, PLATE_ZC - PLATE_H / 2), (PLATE_W / 2, PLATE_ZC + PLATE_H / 2), (-PLATE_W / 2, PLATE_ZC + PLATE_H / 2)]
+verts = [bm.verts.new((x, y, z)) for x, z in corners]        # Seen from the front (+Y), +X is on the left: U runs towards -X.
+face = bm.faces.new((verts[0], verts[3], verts[2], verts[1]))      # Facing +Y.
+for l in face.loops:
+    l[uv].uv = (0.5 - l.vert.co.x / PLATE_W, 0.5 + (l.vert.co.z - PLATE_ZC) / PLATE_H)
+plate_mat = bpy.data.materials.new("id_plate")
+plate_mat.use_nodes = True
+tex = plate_mat.node_tree.nodes.new("ShaderNodeTexImage")
+tex.image = images["plate"]
+plate_mat.node_tree.links.new(tex.outputs["Color"], plate_mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+make_object("id_plate", bm, plate_mat).data.use_auto_smooth = False
 
 # A view of the signal in Blender; not exported.
 cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
