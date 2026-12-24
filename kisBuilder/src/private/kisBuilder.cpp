@@ -29,7 +29,7 @@ static const kisBuilderPlatformProfile k_kisBuilderPlatforms[] =
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-static const uint32_t k_kisBuilderMeshProcessorVersion = 2;     // 2: texture references point at .ktex outputs.
+static const uint32_t k_kisBuilderMeshProcessorVersion = 3;     // 2: texture references point at .ktex outputs. 3: V flipped to the GPU's top-left origin.
 static const uint32_t k_kisBuilderTextureProcessorVersion = 1;
 static const uint32_t k_kisBuilderCopyProcessorVersion = 1;
 

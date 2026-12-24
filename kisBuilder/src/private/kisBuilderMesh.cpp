@@ -131,8 +131,9 @@ static bool kisBuilderConvertSubmesh(const kisBuilderContext& context, const aiS
 
         if(bHasUVs)
         {
+            // Source formats put V = 0 at the bottom of the image, the GPU at the top (the first row of a .ktex).
             vertex.m_uv[0] = mesh->mTextureCoords[0][iVertex].x;
-            vertex.m_uv[1] = mesh->mTextureCoords[0][iVertex].y;
+            vertex.m_uv[1] = 1.0f - mesh->mTextureCoords[0][iVertex].y;
         }
         else
         {
@@ -165,9 +166,10 @@ static bool kisBuilderConvertSubmesh(const kisBuilderContext& context, const aiS
             vertex.m_tangent[0] = tangent.x;
             vertex.m_tangent[1] = tangent.y;
             vertex.m_tangent[2] = tangent.z;
-            vertex.m_bitangent[0] = bitangent.x;
-            vertex.m_bitangent[1] = bitangent.y;
-            vertex.m_bitangent[2] = bitangent.z;
+            // The bitangent points along +V, which is flipped above.
+            vertex.m_bitangent[0] = -bitangent.x;
+            vertex.m_bitangent[1] = -bitangent.y;
+            vertex.m_bitangent[2] = -bitangent.z;
         }
         else
         {
