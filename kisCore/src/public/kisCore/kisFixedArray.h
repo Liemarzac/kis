@@ -191,6 +191,11 @@ private:
         return *((T*)(m_data + (index * sizeof(T))));
     }
 
+    const T& getElement(uint32_t index) const
+    {
+        return *((const T*)(m_data + (index * sizeof(T))));
+    }
+
     uint8_t m_data[sizeof(T) * MaxCount];
     uint32_t m_nElements = 0;
 };
