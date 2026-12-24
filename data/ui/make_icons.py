@@ -1,6 +1,7 @@
 # Draws the toolbar's icons as TGA files: tool_track.tga, tool_switch.tga, tool_station.tga,
 # tool_train.tga, tool_signal.tga and tool_remove.tga, the switches' switch_left.tga and switch_right.tga,
-# and the station sizes' station_1.tga to station_4.tga. Plain Python, no Blender:
+# the station sizes' station_1.tga to station_4.tga, and the trains' train_1.tga to train_4.tga. Plain
+# Python, no Blender:
 #   python3 data/ui/make_icons.py data/ui
 # Each icon is a pictogram on a rounded dark tile, drawn with 4x4 supersampling.
 import math, os, struct, sys
@@ -143,6 +144,28 @@ def station_size_icon(n):
         return layers
     return make
 
+def train_size_icon(n):
+    # A train seen from the side: a red locomotive and n green carriages, on a rail.
+    def make():
+        layers = tile()
+        unit = 0.80 / (1.4 + n + 0.1 * n)
+        x = 0.10
+        for i in range(n + 1):
+            w = unit * (1.4 if i == 0 else 1.0)
+            colour = (0.85, 0.20, 0.15) if i == 0 else (0.20, 0.60, 0.40)
+            layers.append((rounded_rect(x, 0.40, x + w, 0.64, 0.02), colour))
+            if i == 0:
+                layers.append((rect(x + w - unit * 0.30, 0.44, x + w - unit * 0.08, 0.52), INK))
+                layers.append((rect(x, 0.40, x + unit * 0.12, 0.64), AMBER))
+            else:
+                layers.append((rect(x + w * 0.15, 0.45, x + w * 0.85, 0.52), INK))
+            for wx in (x + w * 0.25, x + w * 0.75):
+                layers.append((circle(wx, 0.67, unit * 0.13), STEEL))
+            x += w + unit * 0.1
+        layers.append((rect(0.08, 0.72, 0.92, 0.75), STEEL))
+        return layers
+    return make
+
 ICONS = {
     "tool_track": track_icon,
     "tool_switch": switch_icon(-1),
@@ -156,6 +179,10 @@ ICONS = {
     "station_2": station_size_icon(2),
     "station_3": station_size_icon(3),
     "station_4": station_size_icon(4),
+    "train_1": train_size_icon(1),
+    "train_2": train_size_icon(2),
+    "train_3": train_size_icon(3),
+    "train_4": train_size_icon(4),
 }
 
 # ---------------------------------------------------------------- rasterizing
