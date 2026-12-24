@@ -55,6 +55,7 @@ enum class kisMaterialType : uint32_t
 {
     Textured,       // The material's texture, sampled with the mesh's UVs.
     VertexColor,    // The mesh's vertex colors, with light fixed shading. No texture.
+    Emissive,       // The material's texture times its intensity, unlit: lamps and other light sources.
     Count
 };
 

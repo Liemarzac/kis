@@ -69,6 +69,7 @@ struct kisVkInfo
 struct kisVkUBOObjectVertexBuffer
 {
     kisMatrix4 m_modelViewProj;
+    kisVec4 m_emissive;     // x: intensity. Read by the Emissive material only.
 };
 
 //--------------------------------------------------------------------------

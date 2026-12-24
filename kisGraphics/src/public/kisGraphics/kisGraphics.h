@@ -42,6 +42,8 @@ void kisGraphicsDestroyTexture(kisTextureHandle textureHandle);
 //--------------------------------------------------------------------------
 kisMaterialHandle kisGraphicsCreateTexturedMaterial(kisTextureHandle textureHandle);
 kisMaterialHandle kisGraphicsCreateVertexColorMaterial();
+kisMaterialHandle kisGraphicsCreateEmissiveMaterial(kisTextureHandle textureHandle, float intensity);
+kisTextureHandle kisGraphicsGetMaterialTexture(kisMaterialHandle materialHandle);    // Textured and Emissive only.
 void kisGraphicsDestroyMaterial(kisMaterialHandle materialHandle);
 
 //--------------------------------------------------------------------------

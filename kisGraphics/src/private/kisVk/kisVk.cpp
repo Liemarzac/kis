@@ -969,6 +969,7 @@ void kisVKLoadAssets()
     const kisVkMaterialPipelineDesc materialPipelineDescs[] = {
         {"triangle/triangle_vert.spv", "triangle/triangle_frag.spv", 2},                // Textured
         {"vertexcolor/vertexcolor_vert.spv", "vertexcolor/vertexcolor_frag.spv", 1},    // VertexColor
+        {"emissive/emissive_vert.spv", "emissive/emissive_frag.spv", 2},                // Emissive
     };
     static_assert(KIS_ARRAY_COUNT(materialPipelineDescs) == (size_t)kisMaterialType::Count, "One pipeline per material type");
 
@@ -1501,7 +1502,7 @@ void kisVkRender(const kisRenderParams& renderParams)
                 };
 
                 VkDescriptorImageInfo imageInfo;
-                if(material.m_type == kisMaterialType::Textured)
+                if(material.m_type == kisMaterialType::Textured || material.m_type == kisMaterialType::Emissive)
                 {
                     const kisVkImage& image = g_kisVk->m_images[material.m_textureHandle.m_index];
                     imageInfo = {
@@ -1525,6 +1526,7 @@ void kisVkRender(const kisRenderParams& renderParams)
 
                 kisVkUBOObjectVertexBuffer* ubo = (kisVkUBOObjectVertexBuffer*)(frame.m_uniformBufferMapped + frame.m_uniformBufferOffset);
                 ubo->m_modelViewProj = projection * view * instance.m_orientation;
+                ubo->m_emissive = kisVec4(material.m_intensity, 0.0f, 0.0f, 0.0f);
 
                 frame.m_uniformBufferOffset += sizeof(kisVkUBOObjectVertexBuffer);
                 frame.m_uniformBufferOffset = kisAlignPowerOf2(frame.m_uniformBufferOffset, 16);

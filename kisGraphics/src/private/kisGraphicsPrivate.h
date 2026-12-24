@@ -10,7 +10,8 @@
 struct kisMaterial
 {
     kisMaterialType m_type;
-    kisTextureHandle m_textureHandle;   // Textured only.
+    kisTextureHandle m_textureHandle;   // Textured and Emissive only.
+    float m_intensity;                  // Emissive only.
     bool m_bActive;
 };
 

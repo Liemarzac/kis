@@ -216,12 +216,13 @@ static uint32_t kisGraphicsAllocateSlot(kisFixedArray<T, N>& elements)
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-static kisMaterialHandle kisGraphicsCreateMaterial(kisMaterialType type, kisTextureHandle textureHandle)
+static kisMaterialHandle kisGraphicsCreateMaterial(kisMaterialType type, kisTextureHandle textureHandle, float intensity = 1.0f)
 {
     const uint32_t index = kisGraphicsAllocateSlot(g_kisMaterials);
     kisMaterial& material = g_kisMaterials[index];
     material.m_type = type;
     material.m_textureHandle = textureHandle;
+    material.m_intensity = intensity;
     material.m_bActive = true;
     return kisMaterialHandle{.m_index = index};
 }
@@ -238,6 +239,22 @@ kisMaterialHandle kisGraphicsCreateTexturedMaterial(kisTextureHandle textureHand
 kisMaterialHandle kisGraphicsCreateVertexColorMaterial()
 {
     return kisGraphicsCreateMaterial(kisMaterialType::VertexColor, kisTextureHandle{.m_index = 0});
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+kisMaterialHandle kisGraphicsCreateEmissiveMaterial(kisTextureHandle textureHandle, float intensity)
+{
+    return kisGraphicsCreateMaterial(kisMaterialType::Emissive, textureHandle, intensity);
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+kisTextureHandle kisGraphicsGetMaterialTexture(kisMaterialHandle handle)
+{
+    const kisMaterial& material = g_kisMaterials[handle.m_index];
+    KIS_ASSERT(material.m_bActive && material.m_type != kisMaterialType::VertexColor);
+    return material.m_textureHandle;
 }
 
 //--------------------------------------------------------------------------
