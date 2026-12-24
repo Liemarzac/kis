@@ -32,7 +32,7 @@ Run the unit tests: `kisTest` is a command-line executable, not an XCTest bundle
 - `kisTest/main.cpp` initializes kisMem and opens the `Core` memory scope around the tests; closing it asserts that the tests freed everything.
 - A failing `KIS_ASSERT` raises `SIGTRAP`, so under a debugger it stops there and outside one it crashes the test run.
 
-Shaders: GLSL sources are compiled to SPIR-V by hand with `glslc`, and the `.spv` files are committed. Each shader folder (`data/triangle`, `data/gizmo`) has its own script:
+Shaders: GLSL sources are compiled to SPIR-V by hand with `glslc`, and the `.spv` files are committed. Each shader folder (`data/triangle`, `data/vertexcolor`) has its own script:
 
 ```bash
 cd data/triangle && ./compile.sh
@@ -51,7 +51,7 @@ Each module is one library target that builds for macOS, iOS and the iOS Simulat
 Layering, from the bottom up:
 
 - **kisCore**: logging, asserts, memory, file IO, hashing, time, math, and fixed-capacity containers (`kisFixedArray`, `kisFixedHashMap`, `kisFixedStack`, `kisStaticArray`, `kisStringANSIStatic`, ...). Shared macros and helpers are in `kisCoreShared.h`.
-- **kisGraphics**: the renderer. The public API (`kisGraphics.h`) is handle-based (`kisMeshHandle`, `kisTextureHandle`, `kisMeshInstanceHandle`). The Vulkan backend is in `src/private/kisVk/` and uses VulkanMemoryAllocator. Debug drawing is immediate: `kisGraphicsDrawAxisGizmo` queues an XYZ arrow gizmo for the next `kisGraphicsRender` only, drawn over the scene with its own unlit pipeline.
+- **kisGraphics**: the renderer. The public API (`kisGraphics.h`) is handle-based (`kisMeshHandle`, `kisTextureHandle`, `kisMeshInstanceHandle`). The Vulkan backend is in `src/private/kisVk/` and uses VulkanMemoryAllocator. The scene is a list of mesh instances, each with a material and a layer, drawn every frame until removed. A material's type (`kisMaterialType`: `Textured`, `VertexColor`) picks one pipeline in `kisVk`, with its shaders in `data/<type>/`. Layers (`kisRenderLayer`: `Scene`, then `Overlay`) are drawn in order, with depth cleared between them. Gizmos and other editing aids are ordinary instances in the overlay layer (for example `kisGraphicsCreateAxisGizmoMesh` with a vertex color material).
 - **kisEngine** (game) and **kisEditor** (editor, macOS only): `extern "C"` facades (`kisEngineInit/Render/Resize/Shutdown`, `kisEditor...`). They initialize kisCore and then kisGraphics, and shut down in reverse order. Each exposes a `module.modulemap` so Swift can `import KisEngine` / `import KisEditor`.
 - **Swift hosts** (`kis macOS/`, `kis iOS/`, `kis Editor macOS/`, shared code in `kis Shared/`): an `MTKViewDelegate` forwards draw and resize calls to the C API and passes the Metal layer and data path in at init.
 

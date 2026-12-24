@@ -16,19 +16,14 @@
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 kisMeshInstanceArray g_kisMeshInstances;
+kisMaterialArray g_kisMaterials;
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-static const uint32_t k_kisGraphicsMaxGizmos = 64;
 static const uint32_t k_kisGraphicsGizmoSegments = 16;          // Around each arrow.
 static const float k_kisGraphicsGizmoShaftRadius = 0.02f;       // Relative to the arrow's length.
 static const float k_kisGraphicsGizmoHeadRadius = 0.06f;
 static const float k_kisGraphicsGizmoHeadLength = 0.2f;
-
-//--------------------------------------------------------------------------
-//--------------------------------------------------------------------------
-static kisMeshHandle g_kisGizmoMesh;
-static kisFixedArray<kisMatrix4, k_kisGraphicsMaxGizmos> g_kisGizmoTransforms;
 
 //--------------------------------------------------------------------------
 // Appends a vertex of the gizmo mesh. Arrows are built along +Z then rotated onto their axis by
@@ -98,9 +93,9 @@ static void kisGraphicsAddGizmoCap(kisArray<kisVertex_XYZ_UV_Color_Normal_Tangen
 }
 
 //--------------------------------------------------------------------------
-// One mesh with the three arrows, each of length 1 from the origin: a capped cylinder and a cone.
+// Each arrow is a capped cylinder and a cone.
 //--------------------------------------------------------------------------
-static kisMeshHandle kisGraphicsCreateGizmoMesh()
+kisMeshHandle kisGraphicsCreateAxisGizmoMesh()
 {
     kisArray<kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent> vertices;
     kisArray<uint16_t> indices;
@@ -137,14 +132,12 @@ static kisMeshHandle kisGraphicsCreateGizmoMesh()
 void kisGraphicsInit(const void* metalLayer)
 {
     kisVkInit(metalLayer);
-    g_kisGizmoMesh = kisGraphicsCreateGizmoMesh();
 }
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 void kisGraphicsShutdown()
 {
-    kisGraphicsDestroyMesh(g_kisGizmoMesh);
     kisVkShutdown();
 }
 
@@ -155,20 +148,8 @@ void kisGraphicsRender()
     kisRenderParams renderParams;
     renderParams.m_instances = g_kisMeshInstances.dataPointer();
     renderParams.m_nInstances = g_kisMeshInstances.num();
-    renderParams.m_gizmoTransforms = g_kisGizmoTransforms.dataPointer();
-    renderParams.m_nGizmos = g_kisGizmoTransforms.num();
-    renderParams.m_gizmoMesh = g_kisGizmoMesh;
+    renderParams.m_materials = g_kisMaterials.dataPointer();
     kisVkRender(renderParams);
-
-    g_kisGizmoTransforms.empty();
-}
-
-//--------------------------------------------------------------------------
-//--------------------------------------------------------------------------
-void kisGraphicsDrawAxisGizmo(const kisMatrix4& transform, float length)
-{
-    KIS_LOG_ASSERT(g_kisGizmoTransforms.num() < k_kisGraphicsMaxGizmos, "Too many gizmos in one frame");
-    g_kisGizmoTransforms.add() = glm::scale(transform, kisVec3(length));
 }
 
 //--------------------------------------------------------------------------
@@ -215,17 +196,80 @@ void kisGraphicsDestroyTexture(kisTextureHandle textureHandle)
 }
 
 //--------------------------------------------------------------------------
+// The first removed slot, or a new one: handles stay valid while other elements come and go.
 //--------------------------------------------------------------------------
-kisMeshInstanceHandle kisGraphicsAddMeshInstance(kisMeshHandle meshHandle)
+template<typename T, size_t N>
+static uint32_t kisGraphicsAllocateSlot(kisFixedArray<T, N>& elements)
 {
-    kisMeshInstance& instance = g_kisMeshInstances.add();
+    for(uint32_t i = 0; i < elements.num(); ++i)
+    {
+        if(!elements[i].m_bActive)
+        {
+            return i;
+        }
+    }
+
+    KIS_LOG_ASSERT(elements.num() < N, "Out of slots (%zu)", N);
+    elements.add();
+    return elements.num() - 1;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+static kisMaterialHandle kisGraphicsCreateMaterial(kisMaterialType type, kisTextureHandle textureHandle)
+{
+    const uint32_t index = kisGraphicsAllocateSlot(g_kisMaterials);
+    kisMaterial& material = g_kisMaterials[index];
+    material.m_type = type;
+    material.m_textureHandle = textureHandle;
+    material.m_bActive = true;
+    return kisMaterialHandle{.m_index = index};
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+kisMaterialHandle kisGraphicsCreateTexturedMaterial(kisTextureHandle textureHandle)
+{
+    return kisGraphicsCreateMaterial(kisMaterialType::Textured, textureHandle);
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+kisMaterialHandle kisGraphicsCreateVertexColorMaterial()
+{
+    return kisGraphicsCreateMaterial(kisMaterialType::VertexColor, kisTextureHandle{.m_index = 0});
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisGraphicsDestroyMaterial(kisMaterialHandle handle)
+{
+    KIS_ASSERT(g_kisMaterials[handle.m_index].m_bActive);
+    g_kisMaterials[handle.m_index].m_bActive = false;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+kisMeshInstanceHandle kisGraphicsAddMeshInstance(kisMeshHandle meshHandle, kisMaterialHandle materialHandle, kisRenderLayer layer)
+{
+    KIS_ASSERT(g_kisMaterials[materialHandle.m_index].m_bActive);
+
+    const uint32_t index = kisGraphicsAllocateSlot(g_kisMeshInstances);
+    kisMeshInstance& instance = g_kisMeshInstances[index];
     instance.m_meshHandle = meshHandle;
+    instance.m_materialHandle = materialHandle;
+    instance.m_layer = layer;
+    instance.m_bActive = true;
+    instance.m_orientation = kisMatrix4(1.0f);
+    return kisMeshInstanceHandle{.m_index = index};
+}
 
-    kisMeshInstanceHandle meshInstanceHandle = {
-        .m_index = g_kisMeshInstances.num() - 1
-    };
-
-    return meshInstanceHandle;
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisGraphicsRemoveMeshInstance(kisMeshInstanceHandle handle)
+{
+    KIS_ASSERT(g_kisMeshInstances[handle.m_index].m_bActive);
+    g_kisMeshInstances[handle.m_index].m_bActive = false;
 }
 
 //--------------------------------------------------------------------------
@@ -611,20 +655,24 @@ bool kisGraphicsLoadModel(const char* path, kisModel& model_out)
     {
         const kisMeshFileSubmesh& submesh = meshFile.m_submeshes[iSubmesh];
 
-        if(submesh.m_diffuseTexture[0] != '\0')
+        kisTextureHandle textureHandle;
+        kisMaterialHandle materialHandle;
+        if(submesh.m_diffuseTexture[0] != '\0' && kisGraphicsLoadTexture(submesh.m_diffuseTexture, textureHandle))
         {
-            kisTextureHandle textureHandle;
-            if(kisGraphicsLoadTexture(submesh.m_diffuseTexture, textureHandle))
-            {
-                model_out.m_textureHandles.add(textureHandle);
-            }
+            model_out.m_textureHandles.add(textureHandle);
+            materialHandle = kisGraphicsCreateTexturedMaterial(textureHandle);
         }
+        else
+        {
+            materialHandle = kisGraphicsCreateVertexColorMaterial();
+        }
+        model_out.m_materialHandles.add(materialHandle);
 
         const kisIndexBufferType indexType = submesh.m_indexType == kisMeshFileIndexType::U16 ? kisIndexBufferType::U16 : kisIndexBufferType::U32;
         kisMeshHandle meshHandle = kisGraphicsCreateMesh((kisVertex_XYZ_UV_Color_Normal_Tangent_Bitangent*)meshFile.vertices(iSubmesh), submesh.m_nVertices,
                                                          (void*)meshFile.indices(iSubmesh), submesh.m_nIndices, indexType);
         model_out.m_meshHandles.add(meshHandle);
-        model_out.m_meshInstanceHandles.add(kisGraphicsAddMeshInstance(meshHandle));
+        model_out.m_meshInstanceHandles.add(kisGraphicsAddMeshInstance(meshHandle, materialHandle, kisRenderLayer::Scene));
     }
 
     kisFileBufferDestroy(fileBuffer);
@@ -635,6 +683,16 @@ bool kisGraphicsLoadModel(const char* path, kisModel& model_out)
 //--------------------------------------------------------------------------
 void kisGraphicsDestroyModel(kisModel& model)
 {
+    for(kisMeshInstanceHandle meshInstanceHandle : model.m_meshInstanceHandles)
+    {
+        kisGraphicsRemoveMeshInstance(meshInstanceHandle);
+    }
+
+    for(kisMaterialHandle materialHandle : model.m_materialHandles)
+    {
+        kisGraphicsDestroyMaterial(materialHandle);
+    }
+
     for(kisMeshHandle meshHandle : model.m_meshHandles)
     {
         kisGraphicsDestroyMesh(meshHandle);
@@ -646,6 +704,7 @@ void kisGraphicsDestroyModel(kisModel& model)
     }
 
     model.m_meshHandles.deallocate();
+    model.m_materialHandles.deallocate();
     model.m_meshInstanceHandles.deallocate();
     model.m_textureHandles.deallocate();
 }

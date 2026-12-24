@@ -17,6 +17,9 @@
 struct kisEditor
 {
     kisModel m_model;
+    kisMeshHandle m_gizmoMesh;
+    kisMaterialHandle m_gizmoMaterial;
+    kisMeshInstanceHandle m_gizmoInstance;
 };
 
 //--------------------------------------------------------------------------
@@ -80,12 +83,22 @@ void kisEditorInit(const kisEditorInitParams* params)
 
     g_kisEditor = KIS_NEW(kisMemTag::Editor, "editor") kisEditor();
     kisGraphicsLoadModel("editor/plane.kmesh", g_kisEditor->m_model);
+
+    // World axes at the origin, over the scene.
+    g_kisEditor->m_gizmoMesh = kisGraphicsCreateAxisGizmoMesh();
+    g_kisEditor->m_gizmoMaterial = kisGraphicsCreateVertexColorMaterial();
+    g_kisEditor->m_gizmoInstance = kisGraphicsAddMeshInstance(g_kisEditor->m_gizmoMesh, g_kisEditor->m_gizmoMaterial, kisRenderLayer::Overlay);
+    kisGraphicsGetMeshInstance(g_kisEditor->m_gizmoInstance).m_orientation = glm::scale(kisMatrix4(1.0f), kisVec3(0.4f));
 }
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 void kisEditorShutdown()
 {
+    kisGraphicsRemoveMeshInstance(g_kisEditor->m_gizmoInstance);
+    kisGraphicsDestroyMaterial(g_kisEditor->m_gizmoMaterial);
+    kisGraphicsDestroyMesh(g_kisEditor->m_gizmoMesh);
+
     kisGraphicsDestroyModel(g_kisEditor->m_model);
 
     KIS_DELETE(g_kisEditor);
@@ -108,9 +121,6 @@ void kisEditorRender()
     kisMatrix4 orientation = glm::rotate(kisMatrix4(1.0f), zRot, kisVec3(0.0f, 0.0f, 1.0f));
 
     kisGraphicsSetModelOrientation(g_kisEditor->m_model, orientation);
-
-    // World axes at the origin.
-    kisGraphicsDrawAxisGizmo(kisMatrix4(1.0f), 0.4f);
 
     kisGraphicsRender();
 }

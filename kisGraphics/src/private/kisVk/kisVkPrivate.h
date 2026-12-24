@@ -96,20 +96,13 @@ struct kisVkImage
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-enum class kisVkDrawPipeline
-{
-    Mesh,
-    Gizmo,
-};
-
-//--------------------------------------------------------------------------
-//--------------------------------------------------------------------------
 struct kisVkDraw
 {
     VkDescriptorSet m_descriptorSet;
     uint32_t m_uniformBufferOffset;
     uint32_t m_iMesh;
-    kisVkDrawPipeline m_pipeline;
+    kisMaterialType m_materialType;
+    kisRenderLayer m_layer;
 };
 
 //--------------------------------------------------------------------------
