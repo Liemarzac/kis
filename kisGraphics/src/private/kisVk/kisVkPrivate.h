@@ -25,7 +25,11 @@
 //--------------------------------------------------------------------------
 const uint32_t k_kisVkMaxNumImages = 3;
 const uint32_t k_kisVkMaxDrawsPerFrame = 256;
-const VkFormat k_kisVkDepthFormat = VK_FORMAT_D16_UNORM;
+
+// Depth is reversed, 1 at the near plane and 0 at the far one: floats are finest near 0, which makes up for
+// perspective squeezing far depths together, so precision is about even over the whole range.
+const VkFormat k_kisVkDepthFormat = VK_FORMAT_D32_SFLOAT;
+const float k_kisVkClearDepth = 0.0f;       // The far plane.
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------

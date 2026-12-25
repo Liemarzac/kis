@@ -874,7 +874,7 @@ static VkPipeline kisVkCreateMeshPipeline(VkShaderModule vsShader, VkShaderModul
         .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
         .depthTestEnable = VK_TRUE,
         .depthWriteEnable = VK_TRUE,
-        .depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL,
+        .depthCompareOp = VK_COMPARE_OP_GREATER_OR_EQUAL,
         .depthBoundsTestEnable = VK_FALSE,
         .stencilTestEnable = VK_FALSE,
     };
@@ -1421,7 +1421,7 @@ void kisVkRender(const kisRenderParams& renderParams)
 
     const VkClearValue clearValues[] = {
         {.color = {0.0f, 0.0f, 0.0f, 1.0f}},
-        {.depthStencil = {1.0f, 0}},
+        {.depthStencil = {k_kisVkClearDepth, 0}},
     };
 
     vkQueueWaitIdle(g_kisVkInfo.m_graphicsQueue);
@@ -1446,16 +1446,20 @@ void kisVkRender(const kisRenderParams& renderParams)
 
     // Setup view and projection matrix.
     const kisMatrix4& view = renderParams.m_view;
-    kisMatrix4 projection = glm::perspective(renderParams.m_fovY, (float)g_kisVkInfo.m_swapchainSize.width / (float)g_kisVkInfo.m_swapchainSize.height,
-                                             renderParams.m_nearZ, renderParams.m_farZ);
+    // Far and near are swapped to reverse depth (see k_kisVkDepthFormat).
+    kisMatrix4 projection = glm::perspectiveRH_ZO(renderParams.m_fovY, (float)g_kisVkInfo.m_swapchainSize.width / (float)g_kisVkInfo.m_swapchainSize.height,
+                                                  renderParams.m_farZ, renderParams.m_nearZ);
     projection[1][1] = -projection[1][1];
 
     // The screen layer: pixels from the top left, Y down, to clip space, whose Y also goes down.
+    // Its Z goes from 0 (nearest) to 1, so it is reversed too.
     kisMatrix4 screenProjection(1.0f);
     screenProjection[0][0] = 2.0f / (float)g_kisVkInfo.m_swapchainSize.width;
     screenProjection[1][1] = 2.0f / (float)g_kisVkInfo.m_swapchainSize.height;
     screenProjection[3][0] = -1.0f;
     screenProjection[3][1] = -1.0f;
+    screenProjection[2][2] = -1.0f;
+    screenProjection[3][2] = 1.0f;
 
     //
     // Create draw calls.
@@ -1592,7 +1596,7 @@ void kisVkRender(const kisRenderParams& renderParams)
             // A layer is drawn over the previous ones, but depth tested within itself.
             const VkClearAttachment clearDepth = {
                 .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT,
-                .clearValue = {.depthStencil = {1.0f, 0}},
+                .clearValue = {.depthStencil = {k_kisVkClearDepth, 0}},
             };
             const VkClearRect clearRect = {
                 .rect = scissor,
