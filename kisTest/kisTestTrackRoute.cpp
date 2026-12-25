@@ -1,5 +1,7 @@
 #include "UnitCpp/UnitCpp.h"
+#include <kisRail/kisRailDemo.h>
 #include <kisRail/kisTrackRoute.h>
+#include <kisRail/kisTrain.h>
 
 static kisTrackRouteSearch s_search;
 
@@ -22,6 +24,14 @@ static void dragTo(const kisTrackNetwork& network, kisTrackRoute& route, kisVec2
 //--------------------------------------------------------------------------
 static bool layRoute(kisTrackNetwork& network, const kisTrackRoute& route)
 {
+    if(route.m_junction.m_slot != k_kisTrackInvalidPiece)
+    {
+        if(!kisTrackNetworkCanAdd(network, route.m_junction.m_switch, route.m_junction.m_slot))
+        {
+            return false;
+        }
+        kisTrackNetworkPlaceJunction(network, route.m_junction);
+    }
     for(uint32_t i = 0; i < route.m_nPieces; ++i)
     {
         if(!kisTrackNetworkCanAdd(network, route.m_pieces[i]))
@@ -184,4 +194,147 @@ TEST(TrackRoute, JoinsAnyEnd)
             TEST_EQUAL(openEnds(network), 2u);
         }
     }
+}
+
+//--------------------------------------------------------------------------
+// The switches that can take the place of a piece have a line exactly along it, and a position on the
+// piece stays in place, heading the same way, on that line.
+//--------------------------------------------------------------------------
+TEST(TrackRoute, JunctionsOfPieces)
+{
+    const kisTrackPieceType types[] = {kisTrackPieceType::Straight, kisTrackPieceType::ArcLeft, kisTrackPieceType::ArcRight, kisTrackPieceType::SwitchLeft, kisTrackPieceType::Station1};
+    const uint32_t counts[] = {4, 2, 2, 0, 0};
+    for(uint32_t iType = 0; iType < 5; ++iType)
+    {
+        for(uint8_t d = 0; d < k_kisTrackDirections; ++d)
+        {
+            kisTrackNetwork network;
+            kisTrackNetworkAdd(network, kisTrackPiece{types[iType], kisTrackCellStart(kisGridCell{2, -1}, d), d});
+            kisTrackJunction junctions[k_kisTrackPieceMaxJunctions];
+            const uint32_t n = kisTrackNetworkJunctions(network, 0, junctions);
+            TEST_EQUAL(n, counts[iType]);
+            for(uint32_t i = 0; i < n; ++i)
+            {
+                kisTrackNetwork after = network;
+                kisTrackNetworkPlaceJunction(after, junctions[i]);
+                for(float s = 1.0f; s < 20.0f; s += 6.0f)
+                {
+                    const kisTrackPosition position{0, 0, s, 1};
+                    kisVec2 heading, headingAfter;
+                    const kisVec2 point = kisTrackPositionWorld(network, position, &heading);
+                    const kisVec2 pointAfter = kisTrackPositionWorld(after, kisTrackPositionAfterJunction(position, junctions[i]), &headingAfter);
+                    TEST_TRUE(glm::length(point - pointAfter) < 0.01f);
+                    TEST_TRUE(glm::dot(heading, headingAfter) > 0.999f);
+                }
+            }
+        }
+    }
+}
+
+//--------------------------------------------------------------------------
+// Drawn onto the side of a straight, whichever way it is laid, a route joins it by a switch, set the
+// way the straight ran, without other open ends.
+//--------------------------------------------------------------------------
+TEST(TrackRoute, JoinsSideOfTrack)
+{
+    for(uint8_t d = 0; d < k_kisTrackDirections; ++d)
+    {
+        kisTrackNetwork network;
+        kisTrackEnd end = {kisTrackCellStart(kisGridCell(), d), d};
+        for(uint32_t i = 0; i < 9; ++i)
+        {
+            kisTrackNetworkAdd(network, kisTrackContinue(end, kisTrackTurn::Ahead, end));
+        }
+        // A piece heading at the track, along each direction that meets it, from a way off.
+        const kisVec2 middle = kisTrackPieceMiddle(network.m_slots[4].m_piece);
+        for(int32_t turn = 1; turn <= 3; ++turn)
+        {
+            const uint8_t towards = kisTrackTurnDirection(d, turn);
+            const kisGridCell cell = kisGridCellAt(middle - kisVec2(kisTrackPointWorld(kisTrackDirectionStep(towards))) * 4.0f);
+            kisTrackNetwork joined = network;
+            const kisTrackPiece from = {kisTrackPieceType::Straight, kisTrackCellStart(cell, towards), towards};
+            TEST_TRUE(kisTrackNetworkCanAdd(joined, from));
+            kisTrackNetworkAdd(joined, from);
+            kisTrackRoute route;
+            kisVec2 pointer = kisTrackPointWorld(kisTrackPieceFarEnd(from).m_point);
+            TEST_TRUE(kisTrackRouteBegin(joined, pointer, route));
+            dragTo(joined, route, pointer, middle);
+            TEST_TRUE(route.m_junction.m_slot != k_kisTrackInvalidPiece);
+            TEST_TRUE(layRoute(joined, route));
+            TEST_EQUAL(openEnds(joined), 3u);
+        }
+    }
+}
+
+//--------------------------------------------------------------------------
+// A station laid diagonally inside the starting loop is connected to it at both ends, by a drag from
+// each. Pulling back drops the switch, and a drag that stays by its own end makes none.
+//--------------------------------------------------------------------------
+TEST(TrackRoute, ConnectsDiagonalStation)
+{
+    for(const uint8_t d : {(uint8_t)7, (uint8_t)1})
+    {
+        kisTrackNetwork network;
+        kisTrackPiece pieces[k_kisRailDemoMaxPieces];
+        const uint32_t n = kisRailDemoLayout(pieces);
+        for(uint32_t i = 0; i < n; ++i)
+        {
+            kisTrackNetworkAdd(network, pieces[i]);
+        }
+        // Straight on from its ends the loop has straights or arcs, not its own switches or station.
+        const kisGridCell cell = d == 7 ? kisGridCell{2, 1} : kisGridCell{3, 2};
+        const kisTrackPiece station = {kisTrackPieceType::Station1, kisTrackCellStart(cell, d), d};
+        TEST_TRUE(kisTrackNetworkCanAdd(network, station));
+        kisTrackNetworkAdd(network, station);
+        TEST_EQUAL(openEnds(network), 2u);
+
+        kisTrackEnd ends[k_kisTrackPieceMaxEnds];
+        kisTrackPieceEnds(station, ends);
+        for(uint32_t i = 0; i < 2; ++i)
+        {
+            const kisVec2 start = kisTrackPointWorld(ends[i].m_point);
+            const kisVec2 out = kisTrackPointWorld(kisTrackDirectionHalfStep(ends[i].m_direction));
+            // Straight on until it is over the loop.
+            kisVec2 onLoop = start + out;
+            uint32_t reached = k_kisTrackInvalidPiece;
+            while(glm::length(onLoop - start) < 200.0f && (reached = kisTrackNetworkPieceNear(network, onLoop, 1.0f)) == k_kisTrackInvalidPiece)
+            {
+                onLoop += out * 0.05f;
+            }
+            TEST_TRUE(reached < n);
+            kisTrackRoute route;
+            kisVec2 pointer = start;
+            TEST_TRUE(kisTrackRouteBegin(network, pointer, route));
+            dragTo(network, route, pointer, start + out * 0.3f);
+            TEST_TRUE(route.m_junction.m_slot == k_kisTrackInvalidPiece);
+            dragTo(network, route, pointer, onLoop);
+            TEST_TRUE(route.m_junction.m_slot != k_kisTrackInvalidPiece);
+            dragTo(network, route, pointer, start);
+            TEST_TRUE(route.m_junction.m_slot == k_kisTrackInvalidPiece);
+            TEST_EQUAL(route.m_nPieces, 0u);
+            dragTo(network, route, pointer, onLoop);
+            TEST_TRUE(route.m_junction.m_slot != k_kisTrackInvalidPiece);
+            TEST_TRUE(layRoute(network, route));
+        }
+        TEST_EQUAL(openEnds(network), 0u);
+    }
+}
+
+//--------------------------------------------------------------------------
+// Track drawn alongside other track, a cell away, does not join it.
+//--------------------------------------------------------------------------
+TEST(TrackRoute, AlongsideStaysApart)
+{
+    kisTrackNetwork network;
+    for(int32_t y = 0; y < 8; ++y)
+    {
+        kisTrackNetworkAdd(network, kisTrackPiece{kisTrackPieceType::Straight, kisTrackCellStart(kisGridCell{0, y}, 0), 0});
+    }
+    kisTrackNetworkAdd(network, kisTrackPiece{kisTrackPieceType::Straight, kisTrackCellStart(kisGridCell{1, 0}, 0), 0});
+    kisTrackRoute route;
+    kisVec2 pointer(20.0f, 10.0f);
+    TEST_TRUE(kisTrackRouteBegin(network, pointer, route));
+    dragTo(network, route, pointer, kisVec2(17.0f, 90.0f));
+    TEST_TRUE(route.m_junction.m_slot == k_kisTrackInvalidPiece);
+    TEST_EQUAL(route.m_nPieces, 4u);
 }

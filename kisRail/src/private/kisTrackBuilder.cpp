@@ -157,10 +157,13 @@ static void kisTrackBuilderUpdateRoute(kisWorld& world, kisTrackBuilder& builder
     if(!bCancelled && bHeld)
     {
         kisTrackBuilderShowRoute(world, builder, bOnGround ? builder.m_route.m_nPieces : 0);
+        const kisTrackJunction& junction = builder.m_route.m_junction;
+        kisTrackBuilderShowPreview(world, builder, bOnGround && junction.m_slot != k_kisTrackInvalidPiece ? &junction.m_switch : nullptr);
         return;
     }
 
     kisTrackBuilderShowRoute(world, builder, 0);
+    kisTrackBuilderShowPreview(world, builder, nullptr);
     builder.m_bRouting = false;
     if(bCancelled || !bOnGround)
     {
@@ -175,6 +178,11 @@ static void kisTrackBuilderUpdateRoute(kisWorld& world, kisTrackBuilder& builder
             kisTrackLayoutAdd(world, layout, piece);
         }
         return;
+    }
+    // The switch first: the piece it replaces may be too near the route's last one.
+    if(builder.m_route.m_junction.m_slot != k_kisTrackInvalidPiece && kisTrackLayoutPlaceJunction(world, layout, builder.m_route.m_junction))
+    {
+        builder.m_placedJunction = builder.m_route.m_junction;
     }
     for(uint32_t i = 0; i < builder.m_route.m_nPieces; ++i)
     {
@@ -206,6 +214,7 @@ static bool kisTrackBuilderPieceAt(const kisTrackLayout& layout, kisTrackBuilder
 void kisTrackBuilderUpdate(kisWorld& world, kisTrackBuilder& builder, kisTrackLayout& layout, kisTrackBuilderMode mode, const kisTrackBuilderChoice& choice)
 {
     const kisInput& input = kisWorldGetInput(world);
+    builder.m_placedJunction = kisTrackJunction();
     if(mode != kisTrackBuilderMode::Lay)
     {
         kisTrackBuilderShowRoute(world, builder, 0);
@@ -218,7 +227,6 @@ void kisTrackBuilderUpdate(kisWorld& world, kisTrackBuilder& builder, kisTrackLa
     builder.m_bDragSeen = input.m_bDragging && !input.m_bDragEnded;
     if(builder.m_bRouting)
     {
-        kisTrackBuilderShowPreview(world, builder, nullptr);
         kisTrackBuilderLift(world, builder, layout, UINT32_MAX);
         kisTrackBuilderUpdateRoute(world, builder, layout, input);
         return;

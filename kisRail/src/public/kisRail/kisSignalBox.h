@@ -46,6 +46,11 @@ bool kisSignalBoxAdd(kisWorld& world, kisSignalBox& box, const kisTrackNetwork& 
 void kisSignalBoxUpdate(kisWorld& world, kisSignalBox& box, const kisTrackLayout& layout, kisSignalBoxMode mode, const kisTrain* trains, uint32_t nTrains);
 
 //--------------------------------------------------------------------------
+// Keeps the signals where they are once the junction's switch has taken the place of its piece.
+//--------------------------------------------------------------------------
+void kisSignalBoxFollowJunction(kisSignalBox& box, const kisTrackJunction& junction);
+
+//--------------------------------------------------------------------------
 // Removes every signal, and the preview.
 //--------------------------------------------------------------------------
 void kisSignalBoxDestroy(kisWorld& world, kisSignalBox& box);

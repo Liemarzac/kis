@@ -59,6 +59,19 @@ static void kisTrackLayoutPlaceArrow(kisWorld& world, kisTrackLayout& layout, ui
 }
 
 //--------------------------------------------------------------------------
+// Gives a piece just added its arrow, if it is a switch.
+//--------------------------------------------------------------------------
+static void kisTrackLayoutCreateArrow(kisWorld& world, kisTrackLayout& layout, uint32_t index)
+{
+    const bool bSwitch = kisTrackPieceIsSwitch(layout.m_network.m_slots[index].m_piece.m_type);
+    for(kisEntityHandle& arrow : layout.m_arrows[index])
+    {
+        arrow = bSwitch ? kisWorldAddModel(world, "track/switch_arrow.kmesh", kisTransform()) : k_kisInvalidEntity;
+    }
+    kisTrackLayoutPlaceArrow(world, layout, index);
+}
+
+//--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 uint32_t kisTrackLayoutAdd(kisWorld& world, kisTrackLayout& layout, const kisTrackPiece& piece)
 {
@@ -81,13 +94,29 @@ uint32_t kisTrackLayoutAdd(kisWorld& world, kisTrackLayout& layout, const kisTra
         return k_kisTrackInvalidPiece;
     }
     layout.m_entities[index] = entity;
-    const bool bSwitch = kisTrackPieceIsSwitch(piece.m_type);
-    for(kisEntityHandle& arrow : layout.m_arrows[index])
-    {
-        arrow = bSwitch ? kisWorldAddModel(world, "track/switch_arrow.kmesh", kisTransform()) : k_kisInvalidEntity;
-    }
-    kisTrackLayoutPlaceArrow(world, layout, index);
+    kisTrackLayoutCreateArrow(world, layout, index);
     return index;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+bool kisTrackLayoutPlaceJunction(kisWorld& world, kisTrackLayout& layout, const kisTrackJunction& junction)
+{
+    const uint32_t index = junction.m_slot;
+    if(!kisTrackNetworkIsActive(layout.m_network, index) || !kisTrackNetworkCanAdd(layout.m_network, junction.m_switch, index))
+    {
+        return false;
+    }
+    const kisEntityHandle entity = kisWorldAddModel(world, kisTrackPieceModel(junction.m_switch), kisTrackPieceTransform(junction.m_switch));
+    if(entity.m_index == k_kisInvalidEntity.m_index)
+    {
+        return false;
+    }
+    kisWorldRemoveEntity(world, layout.m_entities[index]);
+    layout.m_entities[index] = entity;
+    kisTrackNetworkPlaceJunction(layout.m_network, junction);
+    kisTrackLayoutCreateArrow(world, layout, index);
+    return true;
 }
 
 //--------------------------------------------------------------------------

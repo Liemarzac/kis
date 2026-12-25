@@ -12,7 +12,8 @@
 // - 'r' (two-finger tap) turns a free piece by 45 degrees.
 // Dragged (a finger, or the mouse with the primary button) from an open end, or from the bare ground, it
 // draws track instead: the pieces leading to the pointer float (kisTrackRouteUpdate), and are laid when it
-// lifts. Another finger, the secondary button, another tool or lifting over a button drops them.
+// lifts. On a straight or an arc, the switch that would take its place floats too, and does when it
+// lifts (m_placedJunction). Another finger, the secondary button, another tool or lifting over a button drops them.
 // In Switch mode the piece is a switch (kisTrackNetworkSwitchAt), in Station mode a station
 // (kisTrackNetworkStationAt). In Remove mode the piece under the pointer lifts, and the primary button
 // removes it too.
@@ -30,6 +31,7 @@ struct kisTrackBuilder
     kisVec2 m_routeStart = kisVec2(0.0f);   // Where the pointer was, on the ground, when it began,
     kisVec2 m_routePoint = kisVec2(0.0f);   // and when the route was last taken to it.
     kisTrackRoute m_route;
+    kisTrackJunction m_placedJunction;      // With a slot if this update put a switch in the place of a piece.
     kisTrackRouteSearch m_routeSearch;
     kisEntityHandle m_routeEntities[k_kisTrackRouteMaxPieces];      // The first m_nRouteEntities.
     const char* m_routeModels[k_kisTrackRouteMaxPieces];

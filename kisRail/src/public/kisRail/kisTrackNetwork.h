@@ -179,15 +179,17 @@ inline bool kisTrackPieceFitsWith(const kisTrackPiece& piece, const kisTrackFoot
 
 //--------------------------------------------------------------------------
 // Whether the piece can go in: where its ends meet another piece's ends they must join (face each
-// other), and elsewhere it must keep k_kisTrackClearance from every other piece.
+// other), and elsewhere it must keep k_kisTrackClearance from every other piece. The one in the slot
+// replaced, if any, is left out: the piece takes its place.
 //--------------------------------------------------------------------------
-inline bool kisTrackNetworkCanAdd(const kisTrackNetwork& network, const kisTrackPiece& piece)
+inline bool kisTrackNetworkCanAdd(const kisTrackNetwork& network, const kisTrackPiece& piece, uint32_t replaced = k_kisTrackInvalidPiece)
 {
     kisTrackFootprint footprint;
     kisTrackFootprintOf(piece, footprint);
-    for(const kisTrackNetwork::Slot& slot : network.m_slots)
+    for(uint32_t i = 0; i < network.m_slots.num(); ++i)
     {
-        if(slot.m_bActive && !kisTrackPieceFitsWith(piece, footprint, slot.m_piece))
+        const kisTrackNetwork::Slot& slot = network.m_slots[i];
+        if(slot.m_bActive && i != replaced && !kisTrackPieceFitsWith(piece, footprint, slot.m_piece))
         {
             return false;
         }
@@ -226,6 +228,72 @@ inline void kisTrackNetworkRemove(kisTrackNetwork& network, uint32_t index)
 {
     KIS_ASSERT(kisTrackNetworkIsActive(network, index));
     network.m_slots[index].m_bActive = false;
+}
+
+//--------------------------------------------------------------------------
+// A switch that can take the place of a straight or an arc of the network, so that other track joins it:
+// one of the switch's lines runs where the piece does, between the same ends, and the other branches off.
+//--------------------------------------------------------------------------
+struct kisTrackJunction
+{
+    uint32_t m_slot = k_kisTrackInvalidPiece;   // The piece's.
+    kisTrackPiece m_switch;
+    uint32_t m_line = 0;                        // The switch's line that runs where the piece does.
+    bool m_bReversed = false;                   // That line runs from the piece's far end to its origin.
+    kisTrackEnd m_branch;                       // The other line's end, heading out of the switch.
+};
+
+const uint32_t k_kisTrackPieceMaxJunctions = 4;
+
+//--------------------------------------------------------------------------
+// The switches that can take the place of the piece in the slot, whether or not they fit: four for a
+// straight (from either end, to either side), two for an arc, none for others. Returns how many.
+//--------------------------------------------------------------------------
+inline uint32_t kisTrackNetworkJunctions(const kisTrackNetwork& network, uint32_t slot, kisTrackJunction junctions_out[k_kisTrackPieceMaxJunctions])
+{
+    const kisTrackPiece& piece = network.m_slots[slot].m_piece;
+    if(kisTrackPieceIsSwitch(piece.m_type) || kisTrackPieceIsStation(piece.m_type))
+    {
+        return 0;
+    }
+    kisTrackEnd ends[k_kisTrackPieceMaxEnds];
+    kisTrackPieceEnds(piece, ends);
+    const kisTrackPieceType types[2] = {kisTrackPieceType::SwitchLeft, kisTrackPieceType::SwitchRight};
+    uint32_t n = 0;
+    for(uint32_t iFrom = 0; iFrom < 2; ++iFrom)
+    {
+        const kisTrackEnd& to = ends[1 - iFrom];
+        for(const kisTrackPieceType type : types)
+        {
+            kisTrackJunction junction;
+            junction.m_slot = slot;
+            junction.m_switch = kisTrackPiece{type, ends[iFrom].m_point, kisTrackTurnDirection(ends[iFrom].m_direction, 4)};
+            junction.m_bReversed = iFrom == 1;
+            kisTrackEnd switchEnds[k_kisTrackPieceMaxEnds];
+            kisTrackPieceEnds(junction.m_switch, switchEnds);
+            for(uint32_t iLine = 0; iLine < 2; ++iLine)
+            {
+                if(switchEnds[iLine + 1].m_point == to.m_point && switchEnds[iLine + 1].m_direction == to.m_direction)
+                {
+                    junction.m_line = iLine;
+                    junction.m_branch = switchEnds[2 - iLine];
+                    junctions_out[n++] = junction;
+                }
+            }
+        }
+    }
+    return n;
+}
+
+//--------------------------------------------------------------------------
+// Puts the junction's switch in its piece's slot, set the way the track already ran. Trains and signals
+// there must follow: see kisTrackPositionAfterJunction.
+//--------------------------------------------------------------------------
+inline void kisTrackNetworkPlaceJunction(kisTrackNetwork& network, const kisTrackJunction& junction)
+{
+    KIS_ASSERT(kisTrackNetworkIsActive(network, junction.m_slot));
+    network.m_slots[junction.m_slot].m_piece = junction.m_switch;
+    network.m_slots[junction.m_slot].m_bDiverging = junction.m_line == 1;
 }
 
 //--------------------------------------------------------------------------

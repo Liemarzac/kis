@@ -55,6 +55,11 @@ void kisTrainFleetUpdate(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& 
 bool kisTrainFleetAdd(kisWorld& world, kisTrainFleet& fleet, const kisTrackNetwork& network, const kisTrain& train);
 
 //--------------------------------------------------------------------------
+// Keeps the trains where they are once the junction's switch has taken the place of its piece.
+//--------------------------------------------------------------------------
+void kisTrainFleetFollowJunction(kisTrainFleet& fleet, const kisTrackJunction& junction);
+
+//--------------------------------------------------------------------------
 // Removes every train, and the preview.
 //--------------------------------------------------------------------------
 void kisTrainFleetDestroy(kisWorld& world, kisTrainFleet& fleet);
