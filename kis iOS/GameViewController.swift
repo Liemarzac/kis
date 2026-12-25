@@ -100,7 +100,7 @@ class GameViewController: UIViewController, UIGestureRecognizerDelegate {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard touches.count == 1, let touch = touches.first, (event?.allTouches?.count ?? 1) == 1 else {
             touchStart = nil
-            endDrag()
+            cancelDrag()
             return
         }
         touchStart = touch.location(in: view)
@@ -114,8 +114,17 @@ class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         }
     }
 
+    // Another finger or a gesture took over: what the drag was doing is dropped.
+    func cancelDrag() {
+        if dragPoint != nil {
+            dragPoint = nil
+            kisEngineDragCancel()
+        }
+    }
+
     // A touch that moves more than a few points is not a tap but a drag, until it lifts or another
-    // finger joins it. The game chooses what a drag does (it pans with the Select tool).
+    // finger joins it. The game chooses what a drag does (it pans with the Select tool, and draws track
+    // with the Track tool).
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else { return }
         let point = touch.location(in: view)
@@ -124,7 +133,7 @@ class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         guard size.width > 0 && size.height > 0 else { return }
         if (event?.allTouches?.count ?? 1) > 1 {
             touchStart = nil
-            endDrag()
+            cancelDrag()
         } else if let start = touchStart, hypot(point.x - start.x, point.y - start.y) > 10 {
             touchStart = nil
             dragPoint = point
@@ -148,7 +157,7 @@ class GameViewController: UIViewController, UIGestureRecognizerDelegate {
     // or the press would be lost: the game only sees it at the next frame.
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         touchStart = nil
-        endDrag()
+        cancelDrag()
         if longPress.state != .began && longPress.state != .changed {
             kisEnginePointerExit()
         }

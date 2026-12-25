@@ -13,6 +13,7 @@
 		A1B2C3D4E5F60718293A4B37 /* kisTestCameraOrbit.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B36 /* kisTestCameraOrbit.cpp */; };
 		A1B2C3D4E5F60718293A4B3A /* kisTestTrain.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B39 /* kisTestTrain.cpp */; };
 		A1B2C3D4E5F60718293A4B3F /* kisTestSignalling.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B3E /* kisTestSignalling.cpp */; };
+		A1B2C3D4E5F60718293A4B52 /* kisTestTrackRoute.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B51 /* kisTestTrackRoute.cpp */; };
 		A1B2C3D4E5F60718293A4B33 /* kisTestStation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B32 /* kisTestStation.cpp */; };
 		FB43908243521CB0B7EAFE37 /* kisSignal.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 055D62CA83DB6C5592D0ADD0 /* kisSignal.cpp */; };
 		A1B2C3D4E5F60718293A4B04 /* kisTrackLayout.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B03 /* kisTrackLayout.cpp */; };
@@ -293,6 +294,8 @@
 		A1B2C3D4E5F60718293A4B40 /* kisSignalling.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisSignalling.h; path = src/public/kisRail/kisSignalling.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B38 /* kisTrain.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisTrain.h; path = src/public/kisRail/kisTrain.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B35 /* kisCameraOrbit.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisCameraOrbit.h; path = src/public/kisEngine/kisCameraOrbit.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B51 /* kisTestTrackRoute.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = kisTestTrackRoute.cpp; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B50 /* kisTrackRoute.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisTrackRoute.h; path = src/public/kisRail/kisTrackRoute.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B32 /* kisTestStation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = kisTestStation.cpp; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B31 /* kisStation.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisStation.h; path = src/public/kisRail/kisStation.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B34 /* kisRailDemo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = kisRailDemo.h; path = src/public/kisRail/kisRailDemo.h; sourceTree = "<group>"; };
@@ -535,6 +538,7 @@
 				A1B2C3D4E5F60718293A4B02 /* kisTrackLayout.h */,
 				A1B2C3D4E5F60718293A4B03 /* kisTrackLayout.cpp */,
 				A1B2C3D4E5F60718293A4B11 /* kisTrackNetwork.h */,
+				A1B2C3D4E5F60718293A4B50 /* kisTrackRoute.h */,
 				A1B2C3D4E5F60718293A4B31 /* kisStation.h */,
 				A1B2C3D4E5F60718293A4B34 /* kisRailDemo.h */,
 				A1B2C3D4E5F60718293A4B38 /* kisTrain.h */,
@@ -563,6 +567,7 @@
 				A1B2C3D4E5F60718293A4B36 /* kisTestCameraOrbit.cpp */,
 				A1B2C3D4E5F60718293A4B39 /* kisTestTrain.cpp */,
 				A1B2C3D4E5F60718293A4B3E /* kisTestSignalling.cpp */,
+				A1B2C3D4E5F60718293A4B51 /* kisTestTrackRoute.cpp */,
 				A1B2C3D4E5F60718293A4B32 /* kisTestStation.cpp */,
 				7A36CA8D2B5C68A400A006D8 /* main.cpp */,
 				7A36CA952B5E621100A006D8 /* kisTestHashMap.cpp */,
@@ -1152,6 +1157,7 @@
 				A1B2C3D4E5F60718293A4B37 /* kisTestCameraOrbit.cpp in Sources */,
 				A1B2C3D4E5F60718293A4B3A /* kisTestTrain.cpp in Sources */,
 				A1B2C3D4E5F60718293A4B3F /* kisTestSignalling.cpp in Sources */,
+				A1B2C3D4E5F60718293A4B52 /* kisTestTrackRoute.cpp in Sources */,
 				A1B2C3D4E5F60718293A4B33 /* kisTestStation.cpp in Sources */,
 				7A36CA962B5E621100A006D8 /* kisTestHashMap.cpp in Sources */,
 				7A36CA8E2B5C68A400A006D8 /* main.cpp in Sources */,

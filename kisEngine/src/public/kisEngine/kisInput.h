@@ -49,7 +49,8 @@ struct kisInput
     float m_zoom = 1.0f;
     float m_rotate = 0.0f;
     bool m_bDragging = false;           // A drag was going on during this frame.
-    bool m_bDragEnded = false;          // It ended during this frame.
+    bool m_bDragEnded = false;          // It ended during this frame,
+    bool m_bDragCancelled = false;      // not by the finger lifting: what it was doing should be dropped.
     kisVec2 m_dragStart = kisVec2(0.0f);    // Where its finger landed, in the view as m_pointer.
     kisVec2 m_drag = kisVec2(0.0f);
 };
@@ -190,6 +191,7 @@ inline void kisInputDragBegin(kisInput& input, float x, float y)
 {
     input.m_bDragging = true;
     input.m_bDragEnded = false;
+    input.m_bDragCancelled = false;
     input.m_dragStart = kisVec2(x, y);
     input.m_drag = kisVec2(0.0f);
 }
@@ -205,6 +207,16 @@ inline void kisInputDragMove(kisInput& input, float dx, float dy)
 inline void kisInputDragEnd(kisInput& input)
 {
     input.m_bDragEnded = input.m_bDragging;
+}
+
+// The drag ends because another finger joined it, or a gesture took it over.
+inline void kisInputDragCancel(kisInput& input)
+{
+    if(input.m_bDragging && !input.m_bDragEnded)
+    {
+        input.m_bDragEnded = true;
+        input.m_bDragCancelled = true;
+    }
 }
 
 //--------------------------------------------------------------------------
@@ -241,5 +253,6 @@ inline void kisInputEndFrame(kisInput& input)
     {
         input.m_bDragging = false;
         input.m_bDragEnded = false;
+        input.m_bDragCancelled = false;
     }
 }
