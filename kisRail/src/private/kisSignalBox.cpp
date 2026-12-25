@@ -201,6 +201,16 @@ void kisSignalBoxUpdate(kisWorld& world, kisSignalBox& box, const kisTrackLayout
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
+void kisSignalBoxFollowJunction(kisSignalBox& box, const kisTrackJunction& junction)
+{
+    for(kisTrackPosition& position : box.m_positions)
+    {
+        position = kisTrackPositionAfterJunction(position, junction);
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 void kisSignalBoxDestroy(kisWorld& world, kisSignalBox& box)
 {
     for(uint32_t i = 0; i < k_kisSignalMax; ++i)

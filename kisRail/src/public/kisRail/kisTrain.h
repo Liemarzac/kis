@@ -75,6 +75,25 @@ inline kisTrackPosition kisTrackPositionReversed(const kisTrackPosition& positio
 }
 
 //--------------------------------------------------------------------------
+// The same place and heading once the junction's switch has taken the place of its piece.
+//--------------------------------------------------------------------------
+inline kisTrackPosition kisTrackPositionAfterJunction(const kisTrackPosition& position, const kisTrackJunction& junction)
+{
+    if(position.m_slot != junction.m_slot || junction.m_slot == k_kisTrackInvalidPiece)
+    {
+        return position;
+    }
+    kisTrackPosition after = position;
+    after.m_line = junction.m_line;
+    if(junction.m_bReversed)
+    {
+        after.m_s = kisTrackPieceLineLength(junction.m_switch, junction.m_line) - position.m_s;
+        after.m_direction = -position.m_direction;
+    }
+    return after;
+}
+
+//--------------------------------------------------------------------------
 // Moves the position distance metres on along the track, the way it heads, from piece to joined piece.
 // Stops at an open end. Returns how far it moved. A position just behind a leader (the bogie ahead of it
 // in a train) takes the leader's line through a switch, whatever its setting: a train placed

@@ -39,6 +39,12 @@ inline kisTransform kisTrackPieceTransform(const kisTrackPiece& piece, float z =
 uint32_t kisTrackLayoutAdd(kisWorld& world, kisTrackLayout& layout, const kisTrackPiece& piece);
 
 //--------------------------------------------------------------------------
+// Puts the junction's switch in the place, and the slot, of its piece, if it fits. Returns whether it did;
+// trains and signals on it must then follow (kisTrackPositionAfterJunction).
+//--------------------------------------------------------------------------
+bool kisTrackLayoutPlaceJunction(kisWorld& world, kisTrackLayout& layout, const kisTrackJunction& junction);
+
+//--------------------------------------------------------------------------
 // Sets a switch straight or diverging, and moves its arrow.
 //--------------------------------------------------------------------------
 void kisTrackLayoutSetDiverging(kisWorld& world, kisTrackLayout& layout, uint32_t index, bool bDiverging);

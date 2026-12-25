@@ -320,6 +320,11 @@ static void kisRailUpdate(kisWorld& world, float dt)
     choice.m_bDragFromInterface = kisRailSelectInterfaceContains(world, dragStart)
                                || (g_kisRail->m_bTurnPieceCreated && kisToolbarContains(world, g_kisRail->m_turnPiece, dragStart));
     kisTrackBuilderUpdate(world, g_kisRail->m_builder, g_kisRail->m_track, builderMode, choice);
+    if(g_kisRail->m_builder.m_placedJunction.m_slot != k_kisTrackInvalidPiece)
+    {
+        kisTrainFleetFollowJunction(g_kisRail->m_trains, g_kisRail->m_builder.m_placedJunction);
+        kisSignalBoxFollowJunction(g_kisRail->m_signals, g_kisRail->m_builder.m_placedJunction);
+    }
 
     kisWorldGetInput(world).m_pointer = pointer;    // Where it really is, for the next frame.
 }

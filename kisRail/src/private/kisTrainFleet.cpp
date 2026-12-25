@@ -296,6 +296,20 @@ void kisTrainFleetUpdate(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& 
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
+void kisTrainFleetFollowJunction(kisTrainFleet& fleet, const kisTrackJunction& junction)
+{
+    for(kisTrain& train : fleet.m_trains)
+    {
+        for(uint32_t i = 0; i < train.m_nVehicles; ++i)
+        {
+            train.m_vehicles[i].m_front = kisTrackPositionAfterJunction(train.m_vehicles[i].m_front, junction);
+            train.m_vehicles[i].m_back = kisTrackPositionAfterJunction(train.m_vehicles[i].m_back, junction);
+        }
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 void kisTrainFleetDestroy(kisWorld& world, kisTrainFleet& fleet)
 {
     for(uint32_t index = 0; index < k_kisTrainFleetMaxTrains; ++index)
