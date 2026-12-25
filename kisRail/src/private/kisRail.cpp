@@ -15,7 +15,7 @@
 
 //--------------------------------------------------------------------------
 // The railway game's state: track, starting as a loop with a station (kisRailDemoLayout), that the
-// player builds on, trains on it (one waiting on the loop), and signals keeping them apart.
+// player builds on, trains on it (one running round the loop), and signals keeping them apart.
 //--------------------------------------------------------------------------
 struct kisRail
 {
@@ -123,10 +123,11 @@ static void kisRailInit(kisWorld& world)
         kisSignalBoxAdd(world, g_kisRail->m_signals, g_kisRail->m_track.m_network, signals[i]);
     }
 
-    // A train waiting on the loop's second side, heading south: click it with the Train tool to start it.
+    // A train on the loop's second side, setting off south: a click on it with the Train tool stops it.
     kisTrain train;
     if(kisTrainPlace(g_kisRail->m_track.m_network, kisTrackPosition{k_kisRailDemoSecondSide + 5, 0, 10.0f, 1}, k_kisRailDemoTrainCarriages, train))
     {
+        train.m_bRunning = true;
         kisTrainFleetAdd(world, g_kisRail->m_trains, g_kisRail->m_track.m_network, train);
     }
 
