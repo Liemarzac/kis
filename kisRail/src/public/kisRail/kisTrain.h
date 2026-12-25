@@ -271,19 +271,25 @@ inline void kisTrainToggle(kisTrain& train)
 }
 
 //--------------------------------------------------------------------------
-// Moves the train on for dt seconds. Its front end stops at an open end: then it stops running.
+// Moves the train on for dt seconds. Its front end stops at an open end: then it stops running. It also
+// stops short of stopDistance metres ahead (a red signal), still running, and sets off again once that
+// is lifted; it brakes for it as it nears it, harder if it comes up too close to brake gently.
 //--------------------------------------------------------------------------
-inline void kisTrainUpdate(const kisTrackNetwork& network, kisTrain& train, float dt)
+inline void kisTrainUpdate(const kisTrackNetwork& network, kisTrain& train, float dt, float stopDistance = FLT_MAX)
 {
     if(train.m_bRunning)
     {
         train.m_speed = glm::min(train.m_speed + k_kisTrainAcceleration * dt, k_kisTrainMaxSpeed);
+        if(stopDistance < FLT_MAX)
+        {
+            train.m_speed = glm::min(train.m_speed, sqrtf(2.0f * k_kisTrainBraking * stopDistance));
+        }
     }
     else
     {
         train.m_speed = glm::max(train.m_speed - k_kisTrainBraking * dt, 0.0f);
     }
-    float distance = train.m_speed * dt;
+    float distance = glm::min(train.m_speed * dt, stopDistance);
     if(distance <= 0.0f || train.m_nVehicles == 0)
     {
         return;

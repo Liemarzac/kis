@@ -1,8 +1,10 @@
 #pragma once
 
-#include <kisRail/kisTrack.h>
+#include <kisRail/kisTrain.h>
 
 const uint32_t k_kisRailDemoMaxPieces = 40;
+const uint32_t k_kisRailDemoMaxSignals = 4;
+const uint32_t k_kisRailDemoLoopLast = 25;          // The loop's last piece, an arc into the first switch.
 const uint32_t k_kisRailDemoSecondSide = 12;        // The first of the straights of the loop's second side, running south.
 
 //--------------------------------------------------------------------------
@@ -59,5 +61,22 @@ inline uint32_t kisRailDemoLayout(kisTrackPiece* pieces_out)
     kisTrackPieceEnds(pieces_out[0], switchEnds);
     kisRailDemoLay(switchEnds[2], "AR", pieces_out, n);
     kisRailDemoLay(ends[3], "RA", pieces_out, n);
+    return n;
+}
+
+//--------------------------------------------------------------------------
+// The starting layout's signals, for trains running round the loop the way its pieces were laid (south
+// down its second side): on the second side, before the first switch, and at the end of each of the
+// station's tracks. Fills signals_out (k_kisRailDemoMaxSignals of them) and returns how many.
+//--------------------------------------------------------------------------
+inline uint32_t kisRailDemoSignals(const kisTrackPiece* pieces, kisTrackPosition* signals_out)
+{
+    uint32_t n = 0;
+    signals_out[n++] = kisTrackPosition{k_kisRailDemoSecondSide + 2, 0, 10.0f, 1};
+    signals_out[n++] = kisTrackPosition{k_kisRailDemoLoopLast, 0, 5.0f, 1};
+    for(uint32_t iTrack = 0; iTrack < 2; ++iTrack)
+    {
+        signals_out[n++] = kisTrackPosition{2, iTrack, kisTrackPieceLineLength(pieces[2].m_type, iTrack) - 8.0f, 1};
+    }
     return n;
 }
