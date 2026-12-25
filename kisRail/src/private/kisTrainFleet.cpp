@@ -3,6 +3,7 @@
 #include <kisCore/kisCore.h>
 
 const float k_kisTrainFleetPickDistance = 6.0f;        // From the pointer to a vehicle's centre.
+const float k_kisTrainFleetPickHeight = 3.5f;          // Over the rails: the pointer picks a vehicle about halfway up it.
 const float k_kisTrainFleetTrackDistance = 6.0f;       // From the pointer to the track, to place a train.
 const float k_kisTrainFleetSwitchDistance = 4.0f;      // From the pointer to a switch's footprint.
 const float k_kisTrainFleetPreviewZ = 0.8f;            // How high a train about to be placed floats.
@@ -38,6 +39,7 @@ static void kisTrainFleetRemove(kisWorld& world, kisTrainFleet& fleet, uint32_t 
         kisWorldRemoveEntity(world, fleet.m_entities[index][i]);
     }
     fleet.m_bActive[index] = false;
+    fleet.m_trains[index].m_nVehicles = 0;
 }
 
 //--------------------------------------------------------------------------
@@ -156,10 +158,10 @@ static void kisTrainFleetShowPreview(kisWorld& world, kisTrainFleet& fleet, cons
 }
 
 //--------------------------------------------------------------------------
-// The Train tool, with the pointer on the ground at point: returns the train it would place there, if
-// any, and acts on a click.
+// The Train tool, with the pointer on the ground at point and over pickedTrain (or UINT32_MAX): returns
+// the train it would place there, if any, and acts on a click.
 //--------------------------------------------------------------------------
-static bool kisTrainFleetTool(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& layout, kisVec2 point, uint32_t nCarriages, kisTrain& preview_out)
+static bool kisTrainFleetTool(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& layout, kisVec2 point, uint32_t pickedTrain, uint32_t nCarriages, kisTrain& preview_out)
 {
     kisInput& input = kisWorldGetInput(world);
     const bool bClick = kisInputButtonPressed(input, kisPointerButton::Primary);
@@ -169,7 +171,7 @@ static bool kisTrainFleetTool(kisWorld& world, kisTrainFleet& fleet, kisTrackLay
     }
 
     // A train: start or stop it.
-    const uint32_t train = kisTrainFleetTrainNear(fleet, layout.m_network, point, k_kisTrainFleetPickDistance);
+    const uint32_t train = pickedTrain;
     if(train != UINT32_MAX)
     {
         if(bClick)
@@ -216,7 +218,7 @@ static bool kisTrainFleetTool(kisWorld& world, kisTrainFleet& fleet, kisTrackLay
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-void kisTrainFleetUpdate(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& layout, kisTrainFleetMode mode, uint32_t nCarriages, float dt)
+void kisTrainFleetUpdate(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& layout, kisTrainFleetMode mode, uint32_t nCarriages, const kisTrackPosition* signals, uint32_t nSignals, float dt)
 {
     // Trains whose track went.
     for(uint32_t index = 0; index < k_kisTrainFleetMaxTrains; ++index)
@@ -236,7 +238,9 @@ void kisTrainFleetUpdate(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& 
     {
         const kisVec2 point(hit);
         const bool bRemove = kisInputButtonPressed(input, kisPointerButton::Secondary) || (mode == kisTrainFleetMode::Remove && kisInputButtonPressed(input, kisPointerButton::Primary));
-        const uint32_t under = kisTrainFleetTrainNear(fleet, layout.m_network, point, k_kisTrainFleetPickDistance);
+        kisVec3 pickHit = hit;
+        kisRayHitHorizontalPlane(origin, direction, k_kisTrackRailTopZ + k_kisTrainFleetPickHeight, pickHit);
+        const uint32_t under = kisTrainFleetTrainNear(fleet, layout.m_network, kisVec2(pickHit), k_kisTrainFleetPickDistance);
         if(bRemove && under != UINT32_MAX)
         {
             kisTrainFleetRemove(world, fleet, under);
@@ -244,7 +248,7 @@ void kisTrainFleetUpdate(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& 
         }
         else if(mode == kisTrainFleetMode::Train)
         {
-            bShowPreview = kisTrainFleetTool(world, fleet, layout, point, nCarriages, fleet.m_preview);
+            bShowPreview = kisTrainFleetTool(world, fleet, layout, point, under, nCarriages, fleet.m_preview);
         }
     }
     kisTrainFleetShowPreview(world, fleet, layout.m_network, bShowPreview ? &fleet.m_preview : nullptr);
@@ -257,7 +261,8 @@ void kisTrainFleetUpdate(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& 
             continue;
         }
         kisTrain& train = fleet.m_trains[index];
-        kisTrainUpdate(layout.m_network, train, dt);
+        const float stop = kisTrainStopDistance(layout.m_network, train, fleet.m_trains, k_kisTrainFleetMaxTrains, index, signals, nSignals);
+        kisTrainUpdate(layout.m_network, train, dt, stop);
         for(uint32_t i = 0; i < train.m_nVehicles; ++i)
         {
             kisWorldGetTransform(world, fleet.m_entities[index][i]) = kisTrainVehicleTransform(layout.m_network, train.m_vehicles[i]);

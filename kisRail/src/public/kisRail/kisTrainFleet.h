@@ -2,7 +2,7 @@
 
 #include <kisEngine/kisWorld.h>
 #include <kisRail/kisTrackLayout.h>
-#include <kisRail/kisTrain.h>
+#include <kisRail/kisSignalling.h>
 
 const uint32_t k_kisTrainFleetMaxTrains = 8;
 
@@ -14,11 +14,11 @@ const uint32_t k_kisTrainFleetMaxTrains = 8;
 // - the primary button on a train starts or stops it (see kisTrainToggle), and on a switch sets it the
 //   other way, unless a train is on it;
 // - with any tool, the secondary button on a train removes it, and so does the primary in Remove mode.
-// A train whose track is removed goes too.
+// A train whose track is removed goes too. Trains stop at red signals (kisTrainStopDistance).
 //--------------------------------------------------------------------------
 struct kisTrainFleet
 {
-    kisTrain m_trains[k_kisTrainFleetMaxTrains];
+    kisTrain m_trains[k_kisTrainFleetMaxTrains];         // An unused one has no vehicles.
     bool m_bActive[k_kisTrainFleetMaxTrains] = {};
     kisEntityHandle m_entities[k_kisTrainFleetMaxTrains][k_kisTrainMaxVehicles];
     kisTrain m_preview;
@@ -39,11 +39,11 @@ enum class kisTrainFleetMode : uint8_t
 };
 
 //--------------------------------------------------------------------------
-// Acts on this frame's input, then moves the trains on by dt seconds and puts their vehicles where they
-// are. A click it uses captures the pointer (kisInput::m_bPointerCaptured), so the track builder leaves
+// Acts on this frame's input, then moves the trains on by dt seconds, stopping at red signals (an
+// unused entry of signals has no slot), and puts their vehicles where they are. A click it uses captures the pointer (kisInput::m_bPointerCaptured), so the track builder leaves
 // it alone: update the fleet before the builder.
 //--------------------------------------------------------------------------
-void kisTrainFleetUpdate(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& layout, kisTrainFleetMode mode, uint32_t nCarriages, float dt);
+void kisTrainFleetUpdate(kisWorld& world, kisTrainFleet& fleet, kisTrackLayout& layout, kisTrainFleetMode mode, uint32_t nCarriages, const kisTrackPosition* signals, uint32_t nSignals, float dt);
 
 //--------------------------------------------------------------------------
 // Adds a train, already placed on the layout's network (kisTrainPlace). Returns false if the fleet is
