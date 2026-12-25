@@ -179,8 +179,8 @@ static void kisRailInit(kisWorld& world)
     // The camera above the south of the layout, looking down over it, as a builder would; the player
     // moves it from there, over the ground.
     kisCamera& camera = kisWorldGetCamera(world);
-    camera.m_position = kisVec3(40.0f, -150.0f, 190.0f);
-    camera.m_target = kisVec3(15.0f, 70.0f, 0.0f);
+    camera.m_position = kisVec3(57.0f, -220.0f, 265.0f);
+    camera.m_target = kisVec3(28.0f, 55.0f, 0.0f);
     kisCameraOrbitFromCamera(camera, g_kisRail->m_cameraOrbit);
     g_kisRail->m_cameraOrbit.m_boundsMin = kisVec2(-k_kisRailGroundHalfSize);
     g_kisRail->m_cameraOrbit.m_boundsMax = kisVec2(k_kisRailGroundHalfSize);

@@ -9,7 +9,7 @@
 const uint32_t k_kisTrackNetworkMaxPieces = 200;
 const uint32_t k_kisTrackInvalidPiece = UINT32_MAX;
 // Pieces' centre lines must stay this far apart, in metres, except where they join: less than the
-// track's width, so that the two pieces going on from a switch fit, their ends 8.3 m apart.
+// track's width, so that the two pieces going on from a switch fit, their ends half a cell apart.
 const float k_kisTrackClearance = 8.0f;
 const float k_kisTrackSampleStep = 1.0f;        // Along a piece, between the points its footprint is checked at.
 const float k_kisTrackJoinZone = k_kisTrackClearance + k_kisTrackSampleStep;     // Around a join, where its pieces may be close.
@@ -43,18 +43,18 @@ inline uint32_t kisTrackPieceFootprint(const kisTrackPiece& piece, kisVec2 point
     {
         for(uint32_t iLine = 0; iLine < kisTrackPieceLineCount(piece.m_type); ++iLine)
         {
-            const float length = kisTrackPieceLineLength(piece.m_type, iLine);
+            const float length = kisTrackPieceLineLength(piece, iLine);
             const uint32_t nSteps = (uint32_t)ceilf(length / k_kisTrackSampleStep);
             for(uint32_t i = 0; i <= nSteps; ++i)
             {
-                points_out[n++] = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece.m_type, iLine, length * (float)i / (float)nSteps));
+                points_out[n++] = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece, iLine, length * (float)i / (float)nSteps));
             }
         }
         return n;
     }
 
     kisStationLine lines[k_kisStationMaxFootprintLines];
-    const uint32_t nLines = kisStationFootprintLines(piece.m_type, k_kisTrackClearance, lines);
+    const uint32_t nLines = kisStationFootprintLines(piece, k_kisTrackClearance, lines);
     for(uint32_t iLine = 0; iLine < nLines; ++iLine)
     {
         const kisStationLine& line = lines[iLine];
@@ -359,7 +359,7 @@ inline bool kisTrackNetworkOpenEndNear(const kisTrackEnd* ends, uint32_t nEnds, 
 //--------------------------------------------------------------------------
 inline kisVec2 kisTrackPieceMiddle(const kisTrackPiece& piece)
 {
-    return kisTrackPieceWorldPoint(piece, kisTrackPieceLength(piece.m_type) * 0.5f);
+    return kisTrackPieceWorldPoint(piece, kisTrackPieceLength(piece) * 0.5f);
 }
 
 //--------------------------------------------------------------------------
@@ -368,7 +368,7 @@ inline kisVec2 kisTrackPieceMiddle(const kisTrackPiece& piece)
 //--------------------------------------------------------------------------
 inline float kisTrackPiecePickDistance(const kisTrackPiece& piece, kisVec2 point)
 {
-    const float length = kisTrackPieceLength(piece.m_type);
+    const float length = kisTrackPieceLength(piece);
     float nearest = FLT_MAX;
     for(uint32_t i = 0; i <= 16; ++i)
     {
@@ -399,7 +399,7 @@ inline bool kisTrackEndMeetsOpenEnd(const kisTrackEnd& end, const kisTrackEnd* e
 // The piece to lay where the pointer is, auto-connected: of the straights and arcs going on from the
 // open track ends that can go in, the one nearest the point (kisTrackPiecePickDistance), within
 // k_kisTrackPickDistance; a piece closing a gap comes before any other. Without one, and with no open end
-// near the point, a straight starting at the centre of the ground's cell under the point, heading
+// near the point, a straight across the ground's cell under the point, heading
 // freeDirection, if it can go in. Returns false if no piece can go.
 //--------------------------------------------------------------------------
 inline bool kisTrackNetworkPieceAt(const kisTrackNetwork& network, kisVec2 point, uint8_t freeDirection, kisTrackPiece& piece_out)
@@ -441,8 +441,8 @@ inline bool kisTrackNetworkPieceAt(const kisTrackNetwork& network, kisVec2 point
     }
 
     kisTrackPiece piece;
-    piece.m_origin = kisGridCellPoint(kisGridCellAt(point));
     piece.m_direction = freeDirection % k_kisTrackDirections;
+    piece.m_origin = kisTrackCellStart(kisGridCellAt(point), piece.m_direction);
     if(kisTrackNetworkCanAdd(network, piece))
     {
         piece_out = piece;
@@ -470,13 +470,26 @@ inline uint32_t kisTrackPieceGapsClosed(const kisTrackPiece& piece, uint32_t iJo
 }
 
 //--------------------------------------------------------------------------
+// The middle of a switch, between the ends of its straight and its arc, or of a station, in its own frame.
+//--------------------------------------------------------------------------
+inline kisVec2 kisTrackPieceLocalMiddle(const kisTrackPiece& piece)
+{
+    if(kisTrackPieceIsStation(piece.m_type))
+    {
+        return kisStationLocalMiddle(piece);
+    }
+    KIS_ASSERT(kisTrackPieceIsSwitch(piece.m_type));
+    return kisVec2(0.5f * kisTrackPieceLinePoint(piece, 1, kisTrackPieceLineLength(piece, 1)).x, 0.6f * kisTrackPieceLength(piece));
+}
+
+//--------------------------------------------------------------------------
 // The piece of a type to lay where the pointer is, joined to an open track end by any of its ends (a
 // switch laid facing or trailing, a station by any of its tracks): of those that can go in, the one whose
-// middle (local, in its own frame) is nearest the point, within maxDistance; one closing more gaps comes
+// middle (kisTrackPieceLocalMiddle) is nearest the point, within maxDistance; one closing more gaps comes
 // first. Without one, and with no open end near the point, the piece with its origin at freeOrigin,
 // heading freeDirection, if it can go in. Returns false if no piece can go.
 //--------------------------------------------------------------------------
-inline bool kisTrackNetworkJoiningPieceAt(const kisTrackNetwork& network, kisVec2 point, kisTrackPieceType type, kisVec2 middle, float maxDistance,
+inline bool kisTrackNetworkJoiningPieceAt(const kisTrackNetwork& network, kisVec2 point, kisTrackPieceType type, float maxDistance,
                                           const kisTrackPoint& freeOrigin, uint8_t freeDirection, kisTrackPiece& piece_out)
 {
     const uint32_t k_maxEnds = 64;
@@ -495,7 +508,7 @@ inline bool kisTrackNetworkJoiningPieceAt(const kisTrackNetwork& network, kisVec
         for(uint32_t iJoin = 0; iJoin < nShapeEnds; ++iJoin)
         {
             const kisTrackPiece candidate = kisTrackPieceJoining(type, iJoin, ends[iEnd]);
-            const float distance = glm::length(kisTrackPieceLocalToWorld(candidate, middle) - point);
+            const float distance = glm::length(kisTrackPieceLocalToWorld(candidate, kisTrackPieceLocalMiddle(candidate)) - point);
             if(distance >= maxDistance)
             {
                 continue;
@@ -530,38 +543,29 @@ inline bool kisTrackNetworkJoiningPieceAt(const kisTrackNetwork& network, kisVec
     return false;
 }
 
-//--------------------------------------------------------------------------
-// The middle of a switch, in its own frame: between the ends of its straight and its arc.
-//--------------------------------------------------------------------------
-inline kisVec2 kisTrackSwitchLocalMiddle(kisTrackPieceType type)
-{
-    const float x = (kisTrackArcPoint(type == kisTrackPieceType::SwitchLeft, k_kisTrackUnit * (float)(k_kisPI / 4.0)).x) * 0.5f;
-    return kisVec2(x, 0.6f * k_kisTrackUnit);
-}
-
 const float k_kisSwitchPickDistance = 0.75f * k_kisTrackUnit;      // From the pointer to a switch's middle.
 
 //--------------------------------------------------------------------------
 // The switch (SwitchLeft or SwitchRight) to lay where the pointer is, laid facing or trailing on from an
-// open end (see kisTrackNetworkJoiningPieceAt), or free from the centre of the ground's cell under it.
+// open end (see kisTrackNetworkJoiningPieceAt), or free across the ground's cell under it.
 //--------------------------------------------------------------------------
 inline bool kisTrackNetworkSwitchAt(const kisTrackNetwork& network, kisVec2 point, kisTrackPieceType type, uint8_t freeDirection, kisTrackPiece& switch_out)
 {
     KIS_ASSERT(kisTrackPieceIsSwitch(type));
-    return kisTrackNetworkJoiningPieceAt(network, point, type, kisTrackSwitchLocalMiddle(type), k_kisSwitchPickDistance,
-                                         kisGridCellPoint(kisGridCellAt(point)), freeDirection, switch_out);
+    return kisTrackNetworkJoiningPieceAt(network, point, type, k_kisSwitchPickDistance,
+                                         kisTrackCellStart(kisGridCellAt(point), freeDirection), freeDirection, switch_out);
 }
 
 const float k_kisStationPickDistance = 1.5f * k_kisTrackUnit;     // From the pointer to a station's middle.
 
 //--------------------------------------------------------------------------
 // The station with nPlatformTracks to place where the pointer is, joined to an open end by any end of
-// any of its tracks (see kisTrackNetworkJoiningPieceAt). Free, its first track's first unit is in the
-// ground's cell under the point.
+// any of its tracks (see kisTrackNetworkJoiningPieceAt). Free, the second straight's length of its
+// first track crosses the ground's cell under the point.
 //--------------------------------------------------------------------------
 inline bool kisTrackNetworkStationAt(const kisTrackNetwork& network, kisVec2 point, uint32_t nPlatformTracks, uint8_t freeDirection, kisTrackPiece& station_out)
 {
     const kisTrackPieceType type = kisStationPieceType(nPlatformTracks);
-    const kisTrackPoint freeOrigin = kisGridCellPoint(kisGridCellAt(point)) - kisTrackDirectionStep(freeDirection % k_kisTrackDirections);
-    return kisTrackNetworkJoiningPieceAt(network, point, type, kisStationLocalMiddle(type), k_kisStationPickDistance, freeOrigin, freeDirection, station_out);
+    const kisTrackPoint freeOrigin = kisTrackCellStart(kisGridCellAt(point), freeDirection) - kisTrackDirectionStep(freeDirection);
+    return kisTrackNetworkJoiningPieceAt(network, point, type, k_kisStationPickDistance, freeOrigin, freeDirection, station_out);
 }

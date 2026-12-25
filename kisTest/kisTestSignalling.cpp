@@ -158,7 +158,7 @@ TEST(Signalling, DemoLoop)
 
     // Two trains, every signal: they never share a block's track, and both keep going.
     TEST_TRUE(kisTrainPlace(network, kisTrackPosition{k_kisRailDemoSecondSide + 4, 0, 10.0f, 1}, 4, trains[0]));
-    TEST_TRUE(kisTrainPlace(network, kisTrackPosition{25, 0, 10.0f, 1}, 4, trains[1]));
+    TEST_TRUE(kisTrainPlace(network, kisTrackPosition{k_kisRailDemoLoopLast, 0, 10.0f, 1}, 4, trains[1]));
     kisTrainToggle(trains[0]);
     kisTrainToggle(trains[1]);
     float travelled[2] = {0.0f, 0.0f};
@@ -287,7 +287,7 @@ TEST(Switch, ClosedSwitchEndsBlock)
     kisSignalBlock(network, &signal, 1, 0, block);
     TEST_TRUE(block.m_bClosedSwitch);
     TEST_FALSE(block.m_bOpenEnd);
-    TEST_APPROX_EQUAL(block.m_length, 30.0f, 1e-3f);
+    TEST_APPROX_EQUAL(block.m_length, 10.0f + 20.0f * (float)M_SQRT2, 1e-3f);
     kisSignalAspect aspect;
     kisSignallingAspects(network, &signal, 1, nullptr, 0, &aspect);
     TEST_EQUAL((uint32_t)aspect, (uint32_t)kisSignalAspect::Yellow);

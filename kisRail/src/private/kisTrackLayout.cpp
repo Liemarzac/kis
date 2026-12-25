@@ -3,28 +3,29 @@
 #include <kisCore/kisCore.h>
 
 //--------------------------------------------------------------------------
-// The model of each kisTrackPieceType, built from data/track/track.blend and data/station/station.blend.
+// The models of each kisTrackPieceType, laid along the grid and diagonally, built from
+// data/track/track.blend and data/station/station.blend.
 //--------------------------------------------------------------------------
-static const char* const s_kisTrackPieceModels[(uint32_t)kisTrackPieceType::Count] = {
-    "track/track_straight.kmesh",
-    "track/track_arc_left.kmesh",
-    "track/track_arc_right.kmesh",
-    "track/track_switch_left.kmesh",
-    "track/track_switch_right.kmesh",
-    "station/station_1.kmesh",
-    "station/station_2.kmesh",
-    "station/station_3.kmesh",
-    "station/station_4.kmesh",
+static const char* const s_kisTrackPieceModels[(uint32_t)kisTrackPieceType::Count][2] = {
+    {"track/track_straight.kmesh", "track/track_straight_diagonal.kmesh"},
+    {"track/track_arc_left.kmesh", "track/track_arc_left_diagonal.kmesh"},
+    {"track/track_arc_right.kmesh", "track/track_arc_right_diagonal.kmesh"},
+    {"track/track_switch_left.kmesh", "track/track_switch_left_diagonal.kmesh"},
+    {"track/track_switch_right.kmesh", "track/track_switch_right_diagonal.kmesh"},
+    {"station/station_1.kmesh", "station/station_1_diagonal.kmesh"},
+    {"station/station_2.kmesh", "station/station_2_diagonal.kmesh"},
+    {"station/station_3.kmesh", "station/station_3_diagonal.kmesh"},
+    {"station/station_4.kmesh", "station/station_4_diagonal.kmesh"},
 };
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-const char* kisTrackPieceModel(kisTrackPieceType type)
+const char* kisTrackPieceModel(const kisTrackPiece& piece)
 {
-    return s_kisTrackPieceModels[(uint32_t)type];
+    return s_kisTrackPieceModels[(uint32_t)piece.m_type][kisTrackPieceIsDiagonal(piece) ? 1 : 0];
 }
 
-const float k_kisTrackLayoutArrowS = 11.0f;         // How far along a switch's route the middle of its arrow lies.
+const float k_kisTrackLayoutArrowS = 0.65f;         // How far along a switch's route the middle of its arrow lies, of its length.
 const float k_kisTrackLayoutArrowHalf = 2.0f;       // From the arrow model's centre to its tail (make_track.py).
 const float k_kisTrackLayoutHighlightZ = 1.5f;      // How high a highlighted switch's arrow rises.
 const float k_kisTrackLayoutHighlightScale = 1.5f;
@@ -47,9 +48,9 @@ static void kisTrackLayoutPlaceArrow(kisWorld& world, kisTrackLayout& layout, ui
             continue;
         }
         const float way = i == 0 ? 1.0f : -1.0f;
-        const float s = k_kisTrackLayoutArrowS + way * k_kisTrackLayoutArrowHalf * scale;
-        const kisVec2 point = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece.m_type, line, s));
-        const kisVec2 heading = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece.m_type, line, s + way * 0.1f)) - point;
+        const float s = k_kisTrackLayoutArrowS * kisTrackPieceLineLength(piece, line) + way * k_kisTrackLayoutArrowHalf * scale;
+        const kisVec2 point = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece, line, s));
+        const kisVec2 heading = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece, line, s + way * 0.1f)) - point;
         kisTransform& transform = kisWorldGetTransform(world, layout.m_arrows[index][i]);
         transform.m_position = kisVec3(point, bHighlighted ? k_kisTrackLayoutHighlightZ : 0.0f);
         transform.m_scale = kisVec3(scale);
@@ -73,7 +74,7 @@ uint32_t kisTrackLayoutAdd(kisWorld& world, kisTrackLayout& layout, const kisTra
         return k_kisTrackInvalidPiece;
     }
 
-    const kisEntityHandle entity = kisWorldAddModel(world, kisTrackPieceModel(piece.m_type), kisTrackPieceTransform(piece));
+    const kisEntityHandle entity = kisWorldAddModel(world, kisTrackPieceModel(piece), kisTrackPieceTransform(piece));
     if(entity.m_index == k_kisInvalidEntity.m_index)
     {
         kisTrackNetworkRemove(layout.m_network, index);

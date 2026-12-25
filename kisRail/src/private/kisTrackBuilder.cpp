@@ -34,7 +34,7 @@ static void kisTrackBuilderLift(kisWorld& world, kisTrackBuilder& builder, kisTr
 static void kisTrackBuilderShowPreview(kisWorld& world, kisTrackBuilder& builder, const kisTrackPiece* piece)
 {
     const bool bShown = builder.m_preview.m_index != k_kisInvalidEntity.m_index;
-    if(bShown && (piece == nullptr || piece->m_type != builder.m_previewType))
+    if(bShown && (piece == nullptr || kisTrackPieceModel(*piece) != builder.m_previewModel))
     {
         kisWorldRemoveEntity(world, builder.m_preview);
         builder.m_preview = k_kisInvalidEntity;
@@ -47,8 +47,8 @@ static void kisTrackBuilderShowPreview(kisWorld& world, kisTrackBuilder& builder
     const kisTransform transform = kisTrackPieceTransform(*piece, k_kisTrackBuilderPreviewZ);
     if(builder.m_preview.m_index == k_kisInvalidEntity.m_index)
     {
-        builder.m_preview = kisWorldAddModel(world, kisTrackPieceModel(piece->m_type), transform);
-        builder.m_previewType = piece->m_type;
+        builder.m_preview = kisWorldAddModel(world, kisTrackPieceModel(*piece), transform);
+        builder.m_previewModel = kisTrackPieceModel(*piece);
     }
     else
     {
@@ -61,9 +61,9 @@ static void kisTrackBuilderShowPreview(kisWorld& world, kisTrackBuilder& builder
 //--------------------------------------------------------------------------
 static void kisTrackBuilderShowRoute(kisWorld& world, kisTrackBuilder& builder, uint32_t n)
 {
-    // The pieces from the first of another type on are replaced: most often only the last few change.
+    // The pieces from the first with another model on are replaced: most often only the last few change.
     uint32_t nSame = 0;
-    while(nSame < n && nSame < builder.m_nRouteEntities && builder.m_routeTypes[nSame] == builder.m_route.m_pieces[nSame].m_type)
+    while(nSame < n && nSame < builder.m_nRouteEntities && builder.m_routeModels[nSame] == kisTrackPieceModel(builder.m_route.m_pieces[nSame]))
     {
         ++nSame;
     }
@@ -80,13 +80,13 @@ static void kisTrackBuilderShowRoute(kisWorld& world, kisTrackBuilder& builder, 
             kisWorldGetTransform(world, builder.m_routeEntities[i]) = transform;
             continue;
         }
-        const kisEntityHandle entity = kisWorldAddModel(world, kisTrackPieceModel(piece.m_type), transform);
+        const kisEntityHandle entity = kisWorldAddModel(world, kisTrackPieceModel(piece), transform);
         if(entity.m_index == k_kisInvalidEntity.m_index)
         {
             return;
         }
         builder.m_routeEntities[i] = entity;
-        builder.m_routeTypes[i] = piece.m_type;
+        builder.m_routeModels[i] = kisTrackPieceModel(piece);
         builder.m_nRouteEntities = i + 1;
     }
 }

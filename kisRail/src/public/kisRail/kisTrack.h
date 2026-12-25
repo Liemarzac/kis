@@ -6,23 +6,24 @@
 #include <cmath>
 
 //--------------------------------------------------------------------------
-// Track is laid like a wooden toy set: pieces join end to end, without a grid. Track runs in one of 8
-// directions: direction d heads d * 45 degrees anticlockwise from +Y (0 north, 1 north-west, 2 west,
-// ... 6 east, 7 north-east).
+// Track is laid like a wooden toy set, its pieces joined end to end, on the ground's grid of square cells
+// (k_kisTrackUnit wide, cell (0, 0) centred on the origin). Track runs in one of 8 directions: direction d
+// heads d * 45 degrees anticlockwise from +Y (0 north, 1 north-west, 2 west, ... 6 east, 7 north-east).
 //
-// The pieces, built by data/track/make_track.py and data/station/make_station.py with the same
-// dimensions, all start at their origin heading +Y, and can be laid in any of the 8 directions:
-// - Straight: k_kisTrackUnit long;
-// - ArcLeft: a 45 degree arc of radius k_kisTrackUnit, turning left; ArcRight is its mirror image;
+// Every piece but a station crosses exactly one cell:
+// - Straight: from the middle of a side to the middle of the opposite side; laid in a diagonal
+//   direction, from a corner to the opposite corner, so sqrt(2) times as long;
+// - ArcLeft: turns 45 degrees left, from the middle of a side to a far corner, or from a corner to the
+//   middle of a far side; ArcRight is its mirror image;
 // - SwitchLeft: a straight and an ArcLeft from the same origin; SwitchRight with an ArcRight;
 // - Station1 to Station4: a station with 1 to 4 parallel tracks, each with its own two ends (see
 //   kisStationTrackStart).
+// So wherever track leads, a straight along the grid runs through the middle of its cell, and parallel
+// ones are whole cells apart (kisTrackEndIsOnGrid).
 //
-// Every end of a piece is then at x and y of the form k_kisTrackUnit * (a + b * sqrt(2) / 2), with a
-// and b whole numbers: kisTrackPoint holds them, so two ends meet exactly or not at all, and a loop
-// closes exactly. The ground's grid (cells k_kisTrackUnit wide, cell (0, 0) centred on the origin) is
-// a background: a piece laid away from track starts at a cell centre, but track goes on wherever its
-// pieces lead.
+// The pieces, built by data/track/make_track.py and data/station/make_station.py with the same
+// dimensions, all start at their origin heading +Y in their own frame. One laid in a diagonal direction
+// has other dimensions than one laid along the grid, and its own model (kisTrackPieceIsDiagonal).
 //--------------------------------------------------------------------------
 enum class kisTrackPieceType : uint8_t
 {
@@ -38,21 +39,21 @@ enum class kisTrackPieceType : uint8_t
     Count
 };
 
-const float k_kisTrackUnit = 20.0f;                 // A straight's length, the arcs' radius, and a cell of the ground's grid.
+const float k_kisTrackUnit = 20.0f;                 // A cell of the ground's grid, and a straight's length along it.
+const float k_kisTrackHalfUnit = 0.5f * k_kisTrackUnit;     // A step of kisTrackPoint.
 const float k_kisTrackBedWidth = 0.5f * k_kisTrackUnit;     // The track is chunky, like a toy's: half a cell wide.
 const float k_kisTrackGauge = 4.0f;                 // A toy's, wider than a real track's in proportion.
 const float k_kisTrackRailTopZ = 1.29f;             // Above the ground, where the wheels run.
 const uint32_t k_kisTrackDirections = 8;
 const uint32_t k_kisTrackPieceMaxEnds = 8;          // A station with 4 tracks.
-const int32_t k_kisStationUnits = 3;                // A station's length, in k_kisTrackUnit.
+const int32_t k_kisStationUnits = 3;                // A station's length, in straights,
+const int32_t k_kisStationDiagonalUnits = 2;        // and laid diagonally, where they are longer.
 const uint32_t k_kisStationMaxPlatformTracks = 4;
 
-// A station's tracks, from its first (along its origin's line) to its left: each is as far from the
-// last as a switch's arc, a diagonal straight and an arc back take track sideways, (2 - sqrt(2) / 2)
-// units; that takes it (3 sqrt(2) / 2) units ahead, so each track starts that much past a whole unit
-// further along than the last, and ends as much before.
-const float k_kisStationTrackSpacing = (2.0f - (float)M_SQRT1_2) * k_kisTrackUnit;
-const float k_kisStationTrackStagger = (3.0f * (float)M_SQRT1_2 - 2.0f) * k_kisTrackUnit;
+// An arc: tangent to the line through the middle of a side at that side, it reaches the cell's diagonal
+// a little before the corner; a short straight goes on to the corner.
+const float k_kisTrackArcRadius = k_kisTrackHalfUnit * (1.0f + (float)M_SQRT2);
+const float k_kisTrackArcLead = k_kisTrackHalfUnit * ((float)M_SQRT2 - 1.0f);
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
@@ -86,44 +87,26 @@ inline kisTrackPieceType kisStationPieceType(uint32_t nPlatformTracks)
 }
 
 //--------------------------------------------------------------------------
-// One coordinate of a track point: k_kisTrackUnit * (m_a + m_b * sqrt(2) / 2).
-//--------------------------------------------------------------------------
-struct kisTrackCoord
-{
-    int32_t m_a = 0;
-    int32_t m_b = 0;
-
-    bool operator==(const kisTrackCoord& other) const { return m_a == other.m_a && m_b == other.m_b; }
-    kisTrackCoord operator+(const kisTrackCoord& other) const { return kisTrackCoord{m_a + other.m_a, m_b + other.m_b}; }
-    kisTrackCoord operator-(const kisTrackCoord& other) const { return kisTrackCoord{m_a - other.m_a, m_b - other.m_b}; }
-};
-
-//--------------------------------------------------------------------------
-// Where piece ends can be, exactly.
+// Where piece ends can be, exactly: in half cells from the origin, the centre of cell (0, 0). A point
+// with one odd coordinate is the middle of a cell's side, one with two is a corner.
 //--------------------------------------------------------------------------
 struct kisTrackPoint
 {
-    kisTrackCoord m_x;
-    kisTrackCoord m_y;
+    int32_t m_x = 0;
+    int32_t m_y = 0;
 
     bool operator==(const kisTrackPoint& other) const { return m_x == other.m_x && m_y == other.m_y; }
     kisTrackPoint operator+(const kisTrackPoint& other) const { return kisTrackPoint{m_x + other.m_x, m_y + other.m_y}; }
     kisTrackPoint operator-(const kisTrackPoint& other) const { return kisTrackPoint{m_x - other.m_x, m_y - other.m_y}; }
+    kisTrackPoint operator*(int32_t n) const { return kisTrackPoint{m_x * n, m_y * n}; }
 };
-
-//--------------------------------------------------------------------------
-//--------------------------------------------------------------------------
-inline float kisTrackCoordValue(kisTrackCoord coord)
-{
-    return k_kisTrackUnit * ((float)coord.m_a + (float)coord.m_b * (float)M_SQRT1_2);
-}
 
 //--------------------------------------------------------------------------
 // Where a track point is on the ground, in metres.
 //--------------------------------------------------------------------------
 inline kisVec2 kisTrackPointWorld(const kisTrackPoint& point)
 {
-    return kisVec2(kisTrackCoordValue(point.m_x), kisTrackCoordValue(point.m_y));
+    return kisVec2((float)point.m_x, (float)point.m_y) * k_kisTrackHalfUnit;
 }
 
 //--------------------------------------------------------------------------
@@ -150,7 +133,7 @@ inline kisGridCell kisGridCellAt(kisVec2 point)
 //--------------------------------------------------------------------------
 inline kisTrackPoint kisGridCellPoint(kisGridCell cell)
 {
-    return kisTrackPoint{kisTrackCoord{cell.m_x, 0}, kisTrackCoord{cell.m_y, 0}};
+    return kisTrackPoint{2 * cell.m_x, 2 * cell.m_y};
 }
 
 //--------------------------------------------------------------------------
@@ -192,21 +175,55 @@ inline uint8_t kisTrackTurnDirection(uint8_t direction, int32_t steps)
 }
 
 //--------------------------------------------------------------------------
-// One unit of travel in the direction, as a track point.
+// Whether a direction is a diagonal of the grid.
+//--------------------------------------------------------------------------
+inline bool kisTrackDirectionIsDiagonal(uint8_t direction)
+{
+    return (direction & 1) != 0;
+}
+
+//--------------------------------------------------------------------------
+// Half a cell's travel in the direction: from a cell's centre to its side's middle, or to its corner.
+//--------------------------------------------------------------------------
+inline kisTrackPoint kisTrackDirectionHalfStep(uint8_t direction)
+{
+    static const kisTrackPoint s_steps[k_kisTrackDirections] = {
+        {0, 1},         // North.
+        {-1, 1},        // North-west.
+        {-1, 0},        // West.
+        {-1, -1},       // South-west.
+        {0, -1},        // South.
+        {1, -1},        // South-east.
+        {1, 0},         // East.
+        {1, 1},         // North-east.
+    };
+    return s_steps[direction % k_kisTrackDirections];
+}
+
+//--------------------------------------------------------------------------
+// A straight's travel in the direction: across a cell.
 //--------------------------------------------------------------------------
 inline kisTrackPoint kisTrackDirectionStep(uint8_t direction)
 {
-    static const kisTrackPoint s_steps[k_kisTrackDirections] = {
-        {{0, 0}, {1, 0}},       // North.
-        {{0, -1}, {0, 1}},      // North-west.
-        {{-1, 0}, {0, 0}},      // West.
-        {{0, -1}, {0, -1}},     // South-west.
-        {{0, 0}, {-1, 0}},      // South.
-        {{0, 1}, {0, -1}},      // South-east.
-        {{1, 0}, {0, 0}},       // East.
-        {{0, 1}, {0, 1}},       // North-east.
-    };
-    return s_steps[direction % k_kisTrackDirections];
+    return kisTrackDirectionHalfStep(direction) * 2;
+}
+
+//--------------------------------------------------------------------------
+// Where a piece crossing the cell in the direction starts: a side's middle, or a corner.
+//--------------------------------------------------------------------------
+inline kisTrackPoint kisTrackCellStart(kisGridCell cell, uint8_t direction)
+{
+    return kisGridCellPoint(cell) - kisTrackDirectionHalfStep(direction);
+}
+
+//--------------------------------------------------------------------------
+// Whether track at the end is where the grid has it: along the grid, crossing the middle of a cell's
+// side; on a diagonal, at a corner. Pieces joined to an end on the grid have all their ends on it.
+//--------------------------------------------------------------------------
+inline bool kisTrackEndIsOnGrid(const kisTrackEnd& end)
+{
+    const kisTrackPoint half = kisTrackDirectionHalfStep(end.m_direction);
+    return ((end.m_point.m_x - half.m_x) & 1) == 0 && ((end.m_point.m_y - half.m_y) & 1) == 0;
 }
 
 //--------------------------------------------------------------------------
@@ -218,53 +235,30 @@ inline float kisTrackDirectionAngle(uint8_t direction)
 }
 
 //--------------------------------------------------------------------------
-// The offset from an arc's start to its end, heading direction: an arc left goes to its centre, one
-// unit to its left (direction + 2), then back out to the circle the other side of it (direction + 3,
-// reversed); an arc right mirrors it.
+// The offset from an arc's start to its end, heading direction: to the cell's centre, then out of it the
+// way the arc turned.
 //--------------------------------------------------------------------------
 inline kisTrackPoint kisTrackArcChord(uint8_t direction, bool bLeft)
 {
-    const int32_t side = bLeft ? 1 : -1;
-    return kisTrackDirectionStep(kisTrackTurnDirection(direction, 2 * side)) - kisTrackDirectionStep(kisTrackTurnDirection(direction, 3 * side));
+    return kisTrackDirectionHalfStep(direction) + kisTrackDirectionHalfStep(kisTrackTurnDirection(direction, bLeft ? 1 : -1));
 }
 
 //--------------------------------------------------------------------------
-// The offsets from a station's origin to its track's start and end, the station heading direction.
-// The track's start is as far to the left and ahead of the last's as a switch's arc left, a diagonal
-// straight and an arc right take track, less two units; its end mirrors it, from the station's far end
-// heading back: an arc right, a diagonal, an arc left, and two units.
+// The offsets from a station's origin to its track's start and end, the station heading direction. Its
+// tracks are side by side, each a straight's length to the left of the last: a cell apart along the
+// grid. A switch's arc and an arc back lead to the next one; on a diagonal, with a straight between them.
 //--------------------------------------------------------------------------
 inline kisTrackPoint kisStationTrackStart(uint8_t direction, uint32_t iTrack)
 {
-    const uint8_t diagonal = kisTrackTurnDirection(direction, 1);
-    const kisTrackPoint step = kisTrackArcChord(direction, true) + kisTrackDirectionStep(diagonal) + kisTrackArcChord(diagonal, false)
-                             - kisTrackDirectionStep(direction) - kisTrackDirectionStep(direction);
-    kisTrackPoint offset;
-    for(uint32_t i = 0; i < iTrack; ++i)
-    {
-        offset = offset + step;
-    }
-    return offset;
+    return kisTrackDirectionStep(kisTrackTurnDirection(direction, 2)) * (int32_t)iTrack;
 }
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 inline kisTrackPoint kisStationTrackEnd(uint8_t direction, uint32_t iTrack)
 {
-    const uint8_t back = kisTrackTurnDirection(direction, 4);
-    const uint8_t diagonal = kisTrackTurnDirection(back, -1);
-    const kisTrackPoint step = kisTrackArcChord(back, false) + kisTrackDirectionStep(diagonal) + kisTrackArcChord(diagonal, true)
-                             + kisTrackDirectionStep(direction) + kisTrackDirectionStep(direction);
-    kisTrackPoint offset;
-    for(int32_t i = 0; i < k_kisStationUnits; ++i)
-    {
-        offset = offset + kisTrackDirectionStep(direction);
-    }
-    for(uint32_t i = 0; i < iTrack; ++i)
-    {
-        offset = offset + step;
-    }
-    return offset;
+    const int32_t nUnits = kisTrackDirectionIsDiagonal(direction) ? k_kisStationDiagonalUnits : k_kisStationUnits;
+    return kisStationTrackStart(direction, iTrack) + kisTrackDirectionStep(direction) * nUnits;
 }
 
 //--------------------------------------------------------------------------
@@ -431,35 +425,56 @@ inline uint32_t kisTrackPieceLineCount(kisTrackPieceType type)
 }
 
 //--------------------------------------------------------------------------
+// Whether the piece is laid on a diagonal of the grid: it has other dimensions than one laid along it.
+//--------------------------------------------------------------------------
+inline bool kisTrackPieceIsDiagonal(const kisTrackPiece& piece)
+{
+    return kisTrackDirectionIsDiagonal(piece.m_direction);
+}
+
+//--------------------------------------------------------------------------
+// The length of a straight laid as the piece is, along the grid or diagonally, in metres. It is also how
+// far apart a station's tracks are.
+//--------------------------------------------------------------------------
+inline float kisTrackPieceStraightLength(const kisTrackPiece& piece)
+{
+    return kisTrackPieceIsDiagonal(piece) ? k_kisTrackUnit * (float)M_SQRT2 : k_kisTrackUnit;
+}
+
+//--------------------------------------------------------------------------
 // The length of one of a piece's lines, in metres.
 //--------------------------------------------------------------------------
-inline float kisTrackPieceLineLength(kisTrackPieceType type, uint32_t iLine)
+inline float kisTrackPieceLineLength(const kisTrackPiece& piece, uint32_t iLine)
 {
-    const float arc = k_kisTrackUnit * (float)(k_kisPI / 4.0);
-    switch(type)
+    const float arc = k_kisTrackArcRadius * (float)(k_kisPI / 4.0) + k_kisTrackArcLead;
+    const float straight = kisTrackPieceStraightLength(piece);
+    switch(piece.m_type)
     {
         case kisTrackPieceType::Straight:
-            return k_kisTrackUnit;
+            return straight;
         case kisTrackPieceType::ArcLeft:
         case kisTrackPieceType::ArcRight:
             return arc;
         case kisTrackPieceType::SwitchLeft:
         case kisTrackPieceType::SwitchRight:
-            return iLine == 0 ? k_kisTrackUnit : arc;
+            return iLine == 0 ? straight : arc;
         default:
-            return k_kisTrackUnit * (float)k_kisStationUnits - 2.0f * (float)iLine * k_kisStationTrackStagger;
+            return straight * (float)(kisTrackPieceIsDiagonal(piece) ? k_kisStationDiagonalUnits : k_kisStationUnits);
     }
 }
 
 //--------------------------------------------------------------------------
-// The point at distance s along a 45 degree arc of radius k_kisTrackUnit from the origin heading +Y,
-// turning left or right.
+// The point at distance s along an arc from the origin heading +Y, turning left or right. Its short
+// straight is at the corner's end: its start if it is laid diagonally, else its end.
 //--------------------------------------------------------------------------
-inline kisVec2 kisTrackArcPoint(bool bLeft, float s)
+inline kisVec2 kisTrackArcPoint(bool bDiagonal, bool bLeft, float s)
 {
-    const float r = k_kisTrackUnit;
-    const float a = s / r;
-    const kisVec2 point(-r + r * cosf(a), r * sinf(a));
+    const float r = k_kisTrackArcRadius;
+    const float curve = r * (float)(k_kisPI / 4.0);
+    const float before = bDiagonal ? glm::min(s, k_kisTrackArcLead) : 0.0f;
+    const float a = glm::min(s - before, curve) / r;
+    const float after = glm::max(s - before - curve, 0.0f);
+    const kisVec2 point(-r + r * cosf(a) - after * sinf(a), before + r * sinf(a) + after * cosf(a));
     return bLeft ? point : kisVec2(-point.x, point.y);
 }
 
@@ -467,36 +482,30 @@ inline kisVec2 kisTrackArcPoint(bool bLeft, float s)
 // The point at distance s along one of a piece's lines, in its own frame (+Y ahead, -X to the left),
 // as the Blender scripts build it.
 //--------------------------------------------------------------------------
-inline kisVec2 kisTrackPieceLinePoint(kisTrackPieceType type, uint32_t iLine, float s)
+inline kisVec2 kisTrackPieceLinePoint(const kisTrackPiece& piece, uint32_t iLine, float s)
 {
-    switch(type)
+    const bool bDiagonal = kisTrackPieceIsDiagonal(piece);
+    switch(piece.m_type)
     {
         case kisTrackPieceType::Straight:
             return kisVec2(0.0f, s);
         case kisTrackPieceType::ArcLeft:
         case kisTrackPieceType::ArcRight:
-            return kisTrackArcPoint(type == kisTrackPieceType::ArcLeft, s);
+            return kisTrackArcPoint(bDiagonal, piece.m_type == kisTrackPieceType::ArcLeft, s);
         case kisTrackPieceType::SwitchLeft:
         case kisTrackPieceType::SwitchRight:
-            return iLine == 0 ? kisVec2(0.0f, s) : kisTrackArcPoint(type == kisTrackPieceType::SwitchLeft, s);
+            return iLine == 0 ? kisVec2(0.0f, s) : kisTrackArcPoint(bDiagonal, piece.m_type == kisTrackPieceType::SwitchLeft, s);
         default:
-            return kisVec2(-(float)iLine * k_kisStationTrackSpacing, (float)iLine * k_kisStationTrackStagger + s);
+            return kisVec2(-(float)iLine * kisTrackPieceStraightLength(piece), s);
     }
 }
 
 //--------------------------------------------------------------------------
-// A piece's first line: its length, and its points in its own frame.
+// The length of a piece's first line.
 //--------------------------------------------------------------------------
-inline float kisTrackPieceLength(kisTrackPieceType type)
+inline float kisTrackPieceLength(const kisTrackPiece& piece)
 {
-    return kisTrackPieceLineLength(type, 0);
-}
-
-//--------------------------------------------------------------------------
-//--------------------------------------------------------------------------
-inline kisVec2 kisTrackPieceLocalPoint(kisTrackPieceType type, float s)
-{
-    return kisTrackPieceLinePoint(type, 0, s);
+    return kisTrackPieceLineLength(piece, 0);
 }
 
 //--------------------------------------------------------------------------
@@ -515,5 +524,5 @@ inline kisVec2 kisTrackPieceLocalToWorld(const kisTrackPiece& piece, kisVec2 loc
 //--------------------------------------------------------------------------
 inline kisVec2 kisTrackPieceWorldPoint(const kisTrackPiece& piece, float s)
 {
-    return kisTrackPieceLocalToWorld(piece, kisTrackPieceLocalPoint(piece.m_type, s));
+    return kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece, 0, s));
 }

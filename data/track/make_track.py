@@ -1,14 +1,18 @@
 # Builds data/track/track.blend, the ground's grass.tga and, from the .blend's collections,
 # track_straight.fbx, track_arc_left.fbx, track_arc_right.fbx, track_switch_left.fbx,
-# track_switch_right.fbx, switch_arrow.fbx and ground.fbx.
+# track_switch_right.fbx, the same five laid diagonally (track_straight_diagonal.fbx, ...),
+# switch_arrow.fbx and ground.fbx.
 # Run from the repository root: Blender -b --factory-startup --python data/track/make_track.py -- data/track
 # The .blend is the source of truth once edited by hand: rerunning this overwrites it.
 #
-# Track is laid like a wooden toy set, its pieces joined end to end. Every piece starts at its origin
-# heading +Y, its centre line on the ground plane (Z = 0):
-# - the straight is one unit long (CELL, also the ground's grid);
-# - the left arc turns 45 degrees left on a radius of one unit; the right arc is its mirror image;
+# Track is laid like a wooden toy set, its pieces joined end to end, each crossing one cell of the grid.
+# Every piece starts at its origin heading +Y, its centre line on the ground plane (Z = 0):
+# - the straight crosses from the middle of a side to the middle of the opposite one;
+# - the left arc turns 45 degrees left, from the middle of a side to a far corner: a curve, then a short
+#   straight to the corner; the right arc is its mirror image;
 # - the left switch is a straight and a left arc from the same origin; the right switch mirrors it.
+# The diagonal pieces are those the game lays heading a diagonal of the grid, in their own frame: the
+# straight crosses from corner to corner, and the arcs start at a corner, their short straight first.
 # kisRail/kisTrack.h has the same dimensions: change both together.
 import bpy, bmesh, math, os, struct, sys
 
@@ -21,19 +25,32 @@ os.makedirs(out_dir, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0      # No track.blend1 backup.
 
-ARC_RADIUS = CELL
-ARC_ANGLE = math.radians(45.0)
-ARC_LENGTH = ARC_RADIUS * ARC_ANGLE
+ARC_RADIUS = CELL / 2 * (1.0 + math.sqrt(2.0))
+ARC_LEAD = CELL / 2 * (math.sqrt(2.0) - 1.0)    # The short straight at the corner's end.
+ARC_CURVE = ARC_RADIUS * math.radians(45.0)
+ARC_LENGTH = ARC_CURVE + ARC_LEAD
 
 # ---------------------------------------------------------------- centre lines
 # A centre line is a function of the distance s along it, giving the position and the unit tangent.
-def arc_left_line(s):
-    a = s / ARC_RADIUS
-    return (-ARC_RADIUS + ARC_RADIUS * math.cos(a), ARC_RADIUS * math.sin(a)), (-math.sin(a), math.cos(a))
+def arc_line(diagonal, side):
+    # side is -1 to turn left, 1 to turn right.
+    def line(s):
+        before = min(s, ARC_LEAD) if diagonal else 0.0
+        a = min(s - before, ARC_CURVE) / ARC_RADIUS
+        after = max(s - before - ARC_CURVE, 0.0)
+        x = ARC_RADIUS * (1.0 - math.cos(a)) + after * math.sin(a)
+        y = before + ARC_RADIUS * math.sin(a) + after * math.cos(a)
+        return (side * x, y), (side * math.sin(a), math.cos(a))
+    return line
 
-def arc_right_line(s):
-    (px, py), (tx, ty) = arc_left_line(s)
-    return (-px, py), (-tx, ty)
+def arc_offset(diagonal, y):
+    # How far an arc is from the straight, y along it; its far end's offset beyond its end.
+    line = arc_line(diagonal, 1)
+    lo, hi = 0.0, ARC_LENGTH
+    for _ in range(40):
+        s = (lo + hi) / 2
+        lo, hi = (s, hi) if line(s)[0][1] < y else (lo, s)
+    return line(lo)[0][0]
 
 def make_piece(name, line, length):
     bm = bmesh.new()
@@ -41,24 +58,27 @@ def make_piece(name, line, length):
     make_track_bed(bm, col_layer, line, length)
     return make_object(name, bm)
 
-def make_switch(name, arc_line, side):
+def make_switch(name, diagonal, side):
     # The straight, then the arc a little lower where their beds overlap, its sleepers left out where the
     # straight's are; the straight's sleepers near the origin reach under the arc's rails too.
+    length = DIAGONAL if diagonal else CELL
     bm = bmesh.new()
     col_layer = bm.loops.layers.color.new("Col")
-    make_ballast(bm, col_layer, straight_line, CELL)
-    make_rails(bm, col_layer, straight_line, CELL, 40)
-    nSleepers = round(CELL / SLEEPER_SPACING)
-    spacing = CELL / nSleepers
+    make_ballast(bm, col_layer, straight_line, length)
+    make_rails(bm, col_layer, straight_line, length, 40)
+    nSleepers = round(length / SLEEPER_SPACING)
+    spacing = length / nSleepers
+    line = arc_line(diagonal, side)
+    end_y = line(ARC_LENGTH)[0][1]
     for i in range(nSleepers):
         y = spacing * (i + 0.5)
-        offset = ARC_RADIUS - math.sqrt(ARC_RADIUS * ARC_RADIUS - y * y)     # The arc's centre line from the straight's.
-        reach = offset + SLEEPER_LEN / 2 if offset < SLEEPER_LEN else SLEEPER_LEN / 2
+        offset = arc_offset(diagonal, y)
+        reach = offset + SLEEPER_LEN / 2 if offset < SLEEPER_LEN and y < end_y else SLEEPER_LEN / 2
         x0, x1 = (-reach, SLEEPER_LEN / 2) if side < 0 else (-SLEEPER_LEN / 2, reach)
         box_along(bm, col_layer, straight_line, y, SLEEPER_W / 2, x0, x1, SLEEPER_Z0, SLEEPER_Z1, SLEEPER)
     def keep(s):
-        return ARC_RADIUS * (1.0 - math.cos(s / ARC_RADIUS)) >= SLEEPER_LEN
-    make_track_bed(bm, col_layer, arc_line, ARC_LENGTH, dz=-0.03, keep_sleeper=keep)
+        return abs(line(s)[0][0]) >= SLEEPER_LEN
+    make_track_bed(bm, col_layer, line, ARC_LENGTH, dz=-0.03, keep_sleeper=keep)
     return make_object(name, bm)
 
 def make_switch_arrow(name):
@@ -152,16 +172,15 @@ def collection(name):
 
 # One collection per exported file, each with one object: one submesh per .kmesh.
 # kisRail/kisTrackLayout.cpp relies on these names.
-collection("track_straight")
-make_piece("track_straight", straight_line, CELL)
-collection("track_arc_left")
-make_piece("track_arc_left", arc_left_line, ARC_LENGTH)
-collection("track_arc_right")
-make_piece("track_arc_right", arc_right_line, ARC_LENGTH)
-collection("track_switch_left")
-make_switch("track_switch_left", arc_left_line, -1)
-collection("track_switch_right")
-make_switch("track_switch_right", arc_right_line, 1)
+for diagonal in (False, True):
+    suffix = "_diagonal" if diagonal else ""
+    collection("track_straight" + suffix)
+    make_piece("track_straight" + suffix, straight_line, DIAGONAL if diagonal else CELL)
+    for side, hand in ((-1, "left"), (1, "right")):
+        collection("track_arc_" + hand + suffix)
+        make_piece("track_arc_" + hand + suffix, arc_line(diagonal, side), ARC_LENGTH)
+        collection("track_switch_" + hand + suffix)
+        make_switch("track_switch_" + hand + suffix, diagonal, side)
 collection("switch_arrow")
 make_switch_arrow("switch_arrow")
 collection("ground")

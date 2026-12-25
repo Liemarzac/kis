@@ -20,7 +20,7 @@
 struct kisTrackBuilder
 {
     kisEntityHandle m_preview = k_kisInvalidEntity;
-    kisTrackPieceType m_previewType = kisTrackPieceType::Straight;
+    const char* m_previewModel = nullptr;
     uint32_t m_lifted = UINT32_MAX;         // The layout's piece lifted in Remove mode.
     uint8_t m_freeDirection = 0;
 
@@ -32,7 +32,7 @@ struct kisTrackBuilder
     kisTrackRoute m_route;
     kisTrackRouteSearch m_routeSearch;
     kisEntityHandle m_routeEntities[k_kisTrackRouteMaxPieces];      // The first m_nRouteEntities.
-    kisTrackPieceType m_routeTypes[k_kisTrackRouteMaxPieces];
+    const char* m_routeModels[k_kisTrackRouteMaxPieces];
     uint32_t m_nRouteEntities = 0;
 };
 

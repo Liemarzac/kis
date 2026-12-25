@@ -51,7 +51,7 @@ inline kisTrackPosition kisTrackEnterPiece(const kisTrackNetwork& network, uint3
         position.m_line = iEnd == 0 ? (piece.m_bDiverging ? 1 : 0) : iEnd - 1;
     }
     const bool bFromStart = kisTrackPieceIsStation(type) ? iEnd % 2 == 0 : iEnd == 0;
-    position.m_s = bFromStart ? 0.0f : kisTrackPieceLineLength(type, position.m_line);
+    position.m_s = bFromStart ? 0.0f : kisTrackPieceLineLength(piece.m_piece, position.m_line);
     position.m_direction = bFromStart ? 1 : -1;
     return position;
 }
@@ -86,7 +86,7 @@ inline float kisTrackAdvance(const kisTrackNetwork& network, kisTrackPosition& p
     for(uint32_t iPiece = 0; iPiece < k_kisTrackNetworkMaxPieces + 1 && distance > 0.0f; ++iPiece)
     {
         const kisTrackPiece& piece = network.m_slots[position.m_slot].m_piece;
-        const float length = kisTrackPieceLineLength(piece.m_type, position.m_line);
+        const float length = kisTrackPieceLineLength(piece, position.m_line);
         const float room = position.m_direction > 0 ? length - position.m_s : position.m_s;
         if(distance <= room)
         {
@@ -125,7 +125,7 @@ inline float kisTrackDistanceToClosedSwitch(const kisTrackNetwork& network, cons
     for(uint32_t iPiece = 0; iPiece < k_kisTrackNetworkMaxPieces + 1; ++iPiece)
     {
         const kisTrackPiece& piece = network.m_slots[position.m_slot].m_piece;
-        distance += position.m_direction > 0 ? kisTrackPieceLineLength(piece.m_type, position.m_line) - position.m_s : position.m_s;
+        distance += position.m_direction > 0 ? kisTrackPieceLineLength(piece, position.m_line) - position.m_s : position.m_s;
         if(distance > maxDistance)
         {
             return FLT_MAX;
@@ -152,14 +152,14 @@ inline float kisTrackDistanceToClosedSwitch(const kisTrackNetwork& network, cons
 inline kisVec2 kisTrackPositionWorld(const kisTrackNetwork& network, const kisTrackPosition& position, kisVec2* heading_out = nullptr)
 {
     const kisTrackPiece& piece = network.m_slots[position.m_slot].m_piece;
-    const kisVec2 point = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece.m_type, position.m_line, position.m_s));
+    const kisVec2 point = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece, position.m_line, position.m_s));
     if(heading_out != nullptr)
     {
-        const float length = kisTrackPieceLineLength(piece.m_type, position.m_line);
+        const float length = kisTrackPieceLineLength(piece, position.m_line);
         const float s0 = glm::max(position.m_s - 0.05f, 0.0f);
         const float s1 = glm::min(position.m_s + 0.05f, length);
-        const kisVec2 a = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece.m_type, position.m_line, s0));
-        const kisVec2 b = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece.m_type, position.m_line, s1));
+        const kisVec2 a = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece, position.m_line, s0));
+        const kisVec2 b = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece, position.m_line, s1));
         *heading_out = glm::normalize(b - a) * (float)position.m_direction;
     }
     return point;
@@ -182,12 +182,12 @@ inline bool kisTrackNetworkPositionNear(const kisTrackNetwork& network, kisVec2 
         const kisTrackPiece& piece = network.m_slots[iSlot].m_piece;
         for(uint32_t iLine = 0; iLine < kisTrackPieceLineCount(piece.m_type); ++iLine)
         {
-            const float length = kisTrackPieceLineLength(piece.m_type, iLine);
+            const float length = kisTrackPieceLineLength(piece, iLine);
             const uint32_t nSteps = (uint32_t)ceilf(length / k_kisTrackSampleStep);
             for(uint32_t i = 0; i <= nSteps; ++i)
             {
                 const float s = length * (float)i / (float)nSteps;
-                const float distance = glm::length(kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece.m_type, iLine, s)) - point);
+                const float distance = glm::length(kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece, iLine, s)) - point);
                 if(distance < best)
                 {
                     best = distance;

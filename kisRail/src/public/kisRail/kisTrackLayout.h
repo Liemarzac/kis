@@ -4,8 +4,8 @@
 #include <kisRail/kisTrackNetwork.h>
 
 //--------------------------------------------------------------------------
-// Track in the world: the network, and for each of its pieces an entity drawing the model of its type,
-// which every piece of a type shares; for a switch, a two-headed arrow on the route it is set to, open both ways.
+// Track in the world: the network, and for each of its pieces an entity drawing its model,
+// which every piece alike shares; for a switch, a two-headed arrow on the route it is set to, open both ways.
 //--------------------------------------------------------------------------
 struct kisTrackLayout
 {
@@ -16,9 +16,10 @@ struct kisTrackLayout
 };
 
 //--------------------------------------------------------------------------
-// The model drawing a type of piece: track/track_straight.kmesh, ...
+// The model drawing a piece: track/track_straight.kmesh, or track/track_straight_diagonal.kmesh, ... It is
+// the same pointer for every piece drawn with the same model.
 //--------------------------------------------------------------------------
-const char* kisTrackPieceModel(kisTrackPieceType type);
+const char* kisTrackPieceModel(const kisTrackPiece& piece);
 
 //--------------------------------------------------------------------------
 // Where a piece is drawn: at its origin, turned to its direction, z above the ground.

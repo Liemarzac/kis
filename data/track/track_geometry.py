@@ -4,6 +4,7 @@
 import math
 
 CELL = 20.0                     # The grid's cells, in metres: kisRail/kisTrack.h has the same.
+DIAGONAL = CELL * math.sqrt(2.0)    # A straight's length laid on the grid's diagonals, corner to corner.
 
 # Chunky, like a toy's track: the bed is half a cell wide, the rails and sleepers about 2.8 times a real
 # track's, and the gauge a little wider still. kisRail/kisTrack.h has the bed's width, the gauge and the
