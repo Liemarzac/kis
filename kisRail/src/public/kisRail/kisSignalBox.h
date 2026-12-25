@@ -10,7 +10,8 @@
 // on the driver's left of the trains they govern, lamps towards them, showing what the trains on the
 // track make them show. The Signal tool places them:
 // - over track, a signal floats where the primary button would place it, beside the nearest point of
-//   track on the side the pointer is, facing the trains for which that side is their left;
+//   track, facing along it the way that turns its lamps most towards the camera ('r' turns it round,
+//   until it is placed or the tool is left);
 // - with any tool, the secondary button on a signal removes it, and so does the primary in Remove mode.
 // A signal whose track is removed goes too.
 //--------------------------------------------------------------------------
@@ -19,6 +20,7 @@ struct kisSignalBox
     kisTrackPosition m_positions[k_kisSignalMax];       // An unused entry has no slot.
     kisSignal m_signals[k_kisSignalMax];
     kisEntityHandle m_preview = k_kisInvalidEntity;
+    bool m_bPreviewReversed = false;                    // Turned away from the camera, by 'r'.
 };
 
 //--------------------------------------------------------------------------

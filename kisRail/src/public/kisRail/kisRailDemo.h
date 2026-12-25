@@ -4,6 +4,7 @@
 
 const uint32_t k_kisRailDemoMaxPieces = 40;
 const uint32_t k_kisRailDemoMaxSignals = 4;
+const uint32_t k_kisRailDemoExitSwitch = 4;         // Where the station's tracks join again.
 const uint32_t k_kisRailDemoLoopLast = 25;          // The loop's last piece, an arc into the first switch.
 const uint32_t k_kisRailDemoSecondSide = 12;        // The first of the straights of the loop's second side, running south.
 

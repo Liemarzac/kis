@@ -1,7 +1,7 @@
-# Draws the toolbar's icons as TGA files: tool_track.tga, tool_switch.tga, tool_station.tga,
+# Draws the toolbar's icons as TGA files: tool_select.tga, tool_track.tga, tool_switch.tga, tool_station.tga,
 # tool_train.tga, tool_signal.tga and tool_remove.tga, the switches' switch_left.tga and switch_right.tga,
-# the station sizes' station_1.tga to station_4.tga, and the trains' train_1.tga to train_4.tga. Plain
-# Python, no Blender:
+# the station sizes' station_1.tga to station_4.tga, the trains' train_1.tga to train_4.tga, and the
+# turn buttons' turn_view_left.tga, turn_view_right.tga and turn_piece.tga. Plain Python, no Blender:
 #   python3 data/ui/make_icons.py data/ui
 # Each icon is a pictogram on a rounded dark tile, drawn with 4x4 supersampling.
 import math, os, struct, sys
@@ -60,6 +60,12 @@ def polygon(points):
 # ---------------------------------------------------------------- icons: lists of (shape, colour), painted in order
 def tile():
     return [(rounded_rect(0.02, 0.02, 0.98, 0.98, 0.16), TILE_EDGE), (rounded_rect(0.06, 0.06, 0.94, 0.94, 0.13), TILE)]
+
+def select_icon():
+    # A mouse pointer.
+    layers = tile()
+    layers.append((polygon([(0.32, 0.14), (0.32, 0.76), (0.46, 0.63), (0.56, 0.86), (0.67, 0.81), (0.57, 0.59), (0.76, 0.58)]), INK))
+    return layers
 
 def track_icon():
     layers = tile()
@@ -166,7 +172,43 @@ def train_size_icon(n):
         return layers
     return make
 
+def turn_arrow(cx, cy, r, side, colour, start, sweep):
+    # An arc from the angle start (degrees, anticlockwise from the right), sweep degrees long, with an arrow
+    # head at its end: anticlockwise for side -1 (as turning left), its mirror image for 1.
+    def at(a, radius):
+        a = math.radians(a)
+        return (cx - side * radius * math.cos(a), cy - radius * math.sin(a))
+    points = [at(start + sweep * i / 24, r) for i in range(25)]
+    layers = [(segment(xa, ya, xb, yb, 0.085), colour) for (xa, ya), (xb, yb) in zip(points, points[1:])]
+    end = start + sweep
+    layers.append((polygon([at(end - 4, r - 0.14), at(end - 4, r + 0.14), at(end + 38, r)]), colour))
+    return layers
+
+def turn_view_icon(side):
+    # A camera, and an arrow over it the way the view turns: left (-1, anticlockwise) or right (1).
+    def make():
+        layers = tile()
+        layers.append((rounded_rect(0.28, 0.52, 0.72, 0.82, 0.05), STEEL))
+        layers.append((rect(0.40, 0.46, 0.60, 0.54), STEEL))
+        layers.append((circle(0.50, 0.67, 0.105), TILE))
+        layers.append((circle(0.50, 0.67, 0.060), INK))
+        layers += turn_arrow(0.50, 0.52, 0.34, side, INK, 20, 120)
+        return layers
+    return make
+
+def turn_piece_icon():
+    # A piece of track in a turning arrow.
+    layers = tile()
+    for i in range(4):
+        y = 0.345 + i * 0.09
+        layers.append((rect(0.37, y, 0.63, y + 0.045), WOOD))
+    layers.append((rect(0.42, 0.32, 0.46, 0.68), STEEL))
+    layers.append((rect(0.54, 0.32, 0.58, 0.68), STEEL))
+    layers += turn_arrow(0.50, 0.50, 0.33, -1, (1.00, 0.82, 0.25), 60, 260)
+    return layers
+
 ICONS = {
+    "tool_select": select_icon,
     "tool_track": track_icon,
     "tool_switch": switch_icon(-1),
     "switch_left": switch_icon(-1),
@@ -183,6 +225,9 @@ ICONS = {
     "train_2": train_size_icon(2),
     "train_3": train_size_icon(3),
     "train_4": train_size_icon(4),
+    "turn_view_left": turn_view_icon(-1),
+    "turn_view_right": turn_view_icon(1),
+    "turn_piece": turn_piece_icon,
 }
 
 # ---------------------------------------------------------------- rasterizing

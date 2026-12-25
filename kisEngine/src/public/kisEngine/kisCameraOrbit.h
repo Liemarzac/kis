@@ -25,6 +25,8 @@ struct kisCameraOrbit
     float m_keyPanSpeed = 0.8f;                     // View heights per second.
     float m_keyRotateSpeed = 0.5f * (float)k_kisPI; // Radians per second.
     float m_keyZoomSpeed = 2.0f;                    // Times nearer per second.
+    float m_turnLeft = 0.0f;                        // Still to turn, from kisCameraOrbitTurn.
+    float m_turnRate = 8.0f;                        // How fast it does: the share of it per second.
 };
 
 //--------------------------------------------------------------------------
@@ -71,6 +73,14 @@ inline float kisCameraOrbitKeyAxis(const kisInput& input, uint32_t positive, uin
 }
 
 //--------------------------------------------------------------------------
+// Turns the view's content by an angle, in radians anticlockwise, smoothly over the next updates.
+//--------------------------------------------------------------------------
+inline void kisCameraOrbitTurn(kisCameraOrbit& orbit, float angle)
+{
+    orbit.m_turnLeft += angle;
+}
+
+//--------------------------------------------------------------------------
 // Moves the orbit with this frame's input, dt seconds long, for a camera with this vertical field of
 // view.
 //--------------------------------------------------------------------------
@@ -88,6 +98,9 @@ inline void kisCameraOrbitUpdate(kisCameraOrbit& orbit, const kisInput& input, f
 
     // Turning the view's content anticlockwise turns the camera the other way round the target.
     orbit.m_yaw -= input.m_rotate;
+    const float turn = fabsf(orbit.m_turnLeft) < 1e-3f ? orbit.m_turnLeft : orbit.m_turnLeft * (1.0f - expf(-orbit.m_turnRate * dt));
+    orbit.m_yaw -= turn;
+    orbit.m_turnLeft -= turn;
     orbit.m_yaw += kisCameraOrbitKeyAxis(input, 'q', 'q', 'e', 'e') * orbit.m_keyRotateSpeed * dt;
 
     // A view height covers this much ground across, and more along, foreshortened by the pitch.

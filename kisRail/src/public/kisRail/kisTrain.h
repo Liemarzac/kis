@@ -32,8 +32,9 @@ inline uint32_t kisTrackLineEnd(kisTrackPieceType type, uint32_t iLine, bool bAt
 
 //--------------------------------------------------------------------------
 // Where a train coming in by a piece's end goes on: the line, from which end of it, heading into the
-// piece. Through a switch from its origin, the way it is set; from either of its other ends, back to its
-// origin whatever its setting, like a toy's sprung points.
+// piece. Through a switch from its origin, the way it is set; from
+// either of its other ends, back to its origin. This is where the track leads, even through a switch
+// closed to the train: see kisTrackSwitchAdmits.
 //--------------------------------------------------------------------------
 inline kisTrackPosition kisTrackEnterPiece(const kisTrackNetwork& network, uint32_t slot, uint32_t iEnd)
 {
@@ -56,6 +57,15 @@ inline kisTrackPosition kisTrackEnterPiece(const kisTrackNetwork& network, uint3
 }
 
 //--------------------------------------------------------------------------
+// Whether a train may come in by a piece's end: always, but by the branch of a switch it is not
+// set to.
+//--------------------------------------------------------------------------
+inline bool kisTrackSwitchAdmits(const kisTrackNetwork::Slot& piece, uint32_t iEnd)
+{
+    return !kisTrackPieceIsSwitch(piece.m_piece.m_type) || iEnd == 0 || iEnd == (piece.m_bDiverging ? 2u : 1u);
+}
+
+//--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 inline kisTrackPosition kisTrackPositionReversed(const kisTrackPosition& position)
 {
@@ -66,9 +76,11 @@ inline kisTrackPosition kisTrackPositionReversed(const kisTrackPosition& positio
 
 //--------------------------------------------------------------------------
 // Moves the position distance metres on along the track, the way it heads, from piece to joined piece.
-// Stops at an open end. Returns how far it moved.
+// Stops at an open end. Returns how far it moved. A position just behind a leader (the bogie ahead of it
+// in a train) takes the leader's line through a switch, whatever its setting: a train placed
+// across a switch set the other way must not split.
 //--------------------------------------------------------------------------
-inline float kisTrackAdvance(const kisTrackNetwork& network, kisTrackPosition& position, float distance)
+inline float kisTrackAdvance(const kisTrackNetwork& network, kisTrackPosition& position, float distance, const kisTrackPosition* leader = nullptr)
 {
     float moved = 0.0f;
     for(uint32_t iPiece = 0; iPiece < k_kisTrackNetworkMaxPieces + 1 && distance > 0.0f; ++iPiece)
@@ -94,8 +106,44 @@ inline float kisTrackAdvance(const kisTrackNetwork& network, kisTrackPosition& p
             return moved;
         }
         position = kisTrackEnterPiece(network, nextSlot, nextEnd);
+        if(leader != nullptr && leader->m_slot == nextSlot && nextEnd == 0 && kisTrackPieceIsSwitch(network.m_slots[nextSlot].m_piece.m_type))
+        {
+            position.m_line = leader->m_line;
+        }
     }
     return moved;
+}
+
+//--------------------------------------------------------------------------
+// How far ahead of the position, along the track, the first switch closed to a train heading its way
+// starts; FLT_MAX if there is none within maxDistance.
+//--------------------------------------------------------------------------
+inline float kisTrackDistanceToClosedSwitch(const kisTrackNetwork& network, const kisTrackPosition& start, float maxDistance)
+{
+    kisTrackPosition position = start;
+    float distance = 0.0f;
+    for(uint32_t iPiece = 0; iPiece < k_kisTrackNetworkMaxPieces + 1; ++iPiece)
+    {
+        const kisTrackPiece& piece = network.m_slots[position.m_slot].m_piece;
+        distance += position.m_direction > 0 ? kisTrackPieceLineLength(piece.m_type, position.m_line) - position.m_s : position.m_s;
+        if(distance > maxDistance)
+        {
+            return FLT_MAX;
+        }
+        kisTrackEnd ends[k_kisTrackPieceMaxEnds];
+        kisTrackPieceEnds(piece, ends);
+        uint32_t nextSlot, nextEnd;
+        if(!kisTrackNetworkJoinedEnd(network, ends[kisTrackLineEnd(piece.m_type, position.m_line, position.m_direction > 0)], nextSlot, nextEnd))
+        {
+            return FLT_MAX;
+        }
+        if(!kisTrackSwitchAdmits(network.m_slots[nextSlot], nextEnd))
+        {
+            return distance;
+        }
+        position = kisTrackEnterPiece(network, nextSlot, nextEnd);
+    }
+    return FLT_MAX;
 }
 
 //--------------------------------------------------------------------------
@@ -272,7 +320,7 @@ inline void kisTrainToggle(kisTrain& train)
 
 //--------------------------------------------------------------------------
 // Moves the train on for dt seconds. Its front end stops at an open end: then it stops running. It also
-// stops short of stopDistance metres ahead (a red signal), still running, and sets off again once that
+// stops short of stopDistance metres ahead (a red signal, a closed switch), still running, and sets off again once that
 // is lifted; it brakes for it as it nears it, harder if it comes up too close to brake gently.
 //--------------------------------------------------------------------------
 inline void kisTrainUpdate(const kisTrackNetwork& network, kisTrain& train, float dt, float stopDistance = FLT_MAX)
@@ -305,10 +353,13 @@ inline void kisTrainUpdate(const kisTrackNetwork& network, kisTrain& train, floa
         train.m_bRunning = false;
         train.m_bAtEnd = true;
     }
+    const kisTrackPosition* leader = nullptr;
     for(uint32_t i = 0; i < train.m_nVehicles; ++i)
     {
-        kisTrackAdvance(network, train.m_vehicles[i].m_front, distance);
-        kisTrackAdvance(network, train.m_vehicles[i].m_back, distance);
+        kisTrainVehicle& vehicle = train.m_vehicles[i];
+        kisTrackAdvance(network, vehicle.m_front, distance, leader);
+        kisTrackAdvance(network, vehicle.m_back, distance, &vehicle.m_front);
+        leader = &vehicle.m_back;
     }
 }
 

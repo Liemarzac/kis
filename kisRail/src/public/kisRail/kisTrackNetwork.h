@@ -17,8 +17,8 @@ const uint32_t k_kisTrackMaxSamples = 1024;
 
 //--------------------------------------------------------------------------
 // The track: its pieces, in slots whose index stays the same while the piece is there. A switch is set
-// straight (its line 0) or diverging (its arc, line 1): the way a train going through it from its origin
-// takes.
+// straight (its line 0) or diverging (its arc, line 1): open between its origin and that branch, both
+// ways. The other branch is closed: a train on it is held before the switch (kisTrackSwitchAdmits).
 //--------------------------------------------------------------------------
 struct kisTrackNetwork
 {

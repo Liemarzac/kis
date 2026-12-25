@@ -38,7 +38,7 @@ TEST(Train, AdvanceAlongTrack)
 
 //--------------------------------------------------------------------------
 // From its origin, a train takes a switch the way it is set; from either other end it goes through to
-// the origin whatever the setting.
+// the origin.
 //--------------------------------------------------------------------------
 TEST(Train, ThroughSwitch)
 {
@@ -65,7 +65,7 @@ TEST(Train, ThroughSwitch)
     kisTrackAdvance(network, position, 25.0f);
     TEST_EQUAL(position.m_slot, 2u);
 
-    // Back from the straight branch, set diverging: through to the origin, where the track ends.
+    // Back from the straight branch: through to the origin, where the track ends.
     position = kisTrackPosition{1, 0, 10.0f, -1};
     const float moved = kisTrackAdvance(network, position, 100.0f);
     TEST_APPROX_EQUAL(moved, 30.0f, 1e-3f);
@@ -76,7 +76,7 @@ TEST(Train, ThroughSwitch)
 
 //--------------------------------------------------------------------------
 // A train placed on the demo layout runs round it without stopping, its bogies keeping their spacing,
-// through the station's second track when the first switch is set diverging.
+// through the station's second track when the switches are set to it.
 //--------------------------------------------------------------------------
 TEST(Train, RunsRoundTheDemoLayout)
 {
@@ -88,6 +88,7 @@ TEST(Train, RunsRoundTheDemoLayout)
         kisTrackNetworkAdd(network, pieces[i]);
     }
     network.m_slots[0].m_bDiverging = true;
+    network.m_slots[k_kisRailDemoExitSwitch].m_bDiverging = true;
 
     kisTrain train;
     TEST_TRUE(kisTrainPlace(network, kisTrackPosition{k_kisRailDemoSecondSide + 3, 0, 10.0f, 1}, 4, train));

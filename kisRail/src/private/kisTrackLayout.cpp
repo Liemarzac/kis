@@ -24,22 +24,37 @@ const char* kisTrackPieceModel(kisTrackPieceType type)
     return s_kisTrackPieceModels[(uint32_t)type];
 }
 
-const float k_kisTrackLayoutArrowS = 13.5f;     // How far along a switch's route its arrow lies, where its two routes are well apart.
+const float k_kisTrackLayoutArrowS = 11.0f;         // How far along a switch's route the middle of its arrow lies.
+const float k_kisTrackLayoutArrowHalf = 2.0f;       // From the arrow model's centre to its tail (make_track.py).
+const float k_kisTrackLayoutHighlightZ = 1.5f;      // How high a highlighted switch's arrow rises.
+const float k_kisTrackLayoutHighlightScale = 1.5f;
 
 //--------------------------------------------------------------------------
-// Where a switch's arrow lies: on the route it is set to, pointing away from its origin.
+// Puts a switch's arrow on the route it is set to: two arrows tail to tail, one pointing away from its
+// origin and one to it, as trains go both ways. It is raised and larger when highlighted.
 //--------------------------------------------------------------------------
-static kisTransform kisTrackLayoutArrowTransform(const kisTrackNetwork::Slot& slot)
+static void kisTrackLayoutPlaceArrow(kisWorld& world, kisTrackLayout& layout, uint32_t index)
 {
+    const kisTrackNetwork::Slot& slot = layout.m_network.m_slots[index];
     const kisTrackPiece& piece = slot.m_piece;
     const uint32_t line = slot.m_bDiverging ? 1 : 0;
-    const kisVec2 point = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece.m_type, line, k_kisTrackLayoutArrowS));
-    const kisVec2 ahead = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece.m_type, line, k_kisTrackLayoutArrowS + 0.1f));
-    const kisVec2 heading = ahead - point;
-    kisTransform transform;
-    transform.m_position = kisVec3(point, 0.0f);
-    transform.m_rotation = kisQuatFromYaw(atan2f(-heading.x, heading.y));
-    return transform;
+    const bool bHighlighted = layout.m_highlightedSwitch == index;
+    const float scale = bHighlighted ? k_kisTrackLayoutHighlightScale : 1.0f;
+    for(uint32_t i = 0; i < 2; ++i)
+    {
+        if(layout.m_arrows[index][i].m_index == k_kisInvalidEntity.m_index)
+        {
+            continue;
+        }
+        const float way = i == 0 ? 1.0f : -1.0f;
+        const float s = k_kisTrackLayoutArrowS + way * k_kisTrackLayoutArrowHalf * scale;
+        const kisVec2 point = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece.m_type, line, s));
+        const kisVec2 heading = kisTrackPieceLocalToWorld(piece, kisTrackPieceLinePoint(piece.m_type, line, s + way * 0.1f)) - point;
+        kisTransform& transform = kisWorldGetTransform(world, layout.m_arrows[index][i]);
+        transform.m_position = kisVec3(point, bHighlighted ? k_kisTrackLayoutHighlightZ : 0.0f);
+        transform.m_scale = kisVec3(scale);
+        transform.m_rotation = kisQuatFromYaw(atan2f(-heading.x, heading.y));
+    }
 }
 
 //--------------------------------------------------------------------------
@@ -65,11 +80,12 @@ uint32_t kisTrackLayoutAdd(kisWorld& world, kisTrackLayout& layout, const kisTra
         return k_kisTrackInvalidPiece;
     }
     layout.m_entities[index] = entity;
-    layout.m_arrows[index] = k_kisInvalidEntity;
-    if(kisTrackPieceIsSwitch(piece.m_type))
+    const bool bSwitch = kisTrackPieceIsSwitch(piece.m_type);
+    for(kisEntityHandle& arrow : layout.m_arrows[index])
     {
-        layout.m_arrows[index] = kisWorldAddModel(world, "track/switch_arrow.kmesh", kisTrackLayoutArrowTransform(layout.m_network.m_slots[index]));
+        arrow = bSwitch ? kisWorldAddModel(world, "track/switch_arrow.kmesh", kisTransform()) : k_kisInvalidEntity;
     }
+    kisTrackLayoutPlaceArrow(world, layout, index);
     return index;
 }
 
@@ -77,13 +93,20 @@ uint32_t kisTrackLayoutAdd(kisWorld& world, kisTrackLayout& layout, const kisTra
 //--------------------------------------------------------------------------
 void kisTrackLayoutRemove(kisWorld& world, kisTrackLayout& layout, uint32_t index)
 {
+    if(layout.m_highlightedSwitch == index)
+    {
+        layout.m_highlightedSwitch = k_kisTrackInvalidPiece;
+    }
     kisTrackNetworkRemove(layout.m_network, index);
     kisWorldRemoveEntity(world, layout.m_entities[index]);
     layout.m_entities[index] = k_kisInvalidEntity;
-    if(layout.m_arrows[index].m_index != k_kisInvalidEntity.m_index)
+    for(kisEntityHandle& arrow : layout.m_arrows[index])
     {
-        kisWorldRemoveEntity(world, layout.m_arrows[index]);
-        layout.m_arrows[index] = k_kisInvalidEntity;
+        if(arrow.m_index != k_kisInvalidEntity.m_index)
+        {
+            kisWorldRemoveEntity(world, arrow);
+            arrow = k_kisInvalidEntity;
+        }
     }
 }
 
@@ -93,9 +116,26 @@ void kisTrackLayoutSetDiverging(kisWorld& world, kisTrackLayout& layout, uint32_
 {
     KIS_ASSERT(kisTrackNetworkIsActive(layout.m_network, index) && kisTrackPieceIsSwitch(layout.m_network.m_slots[index].m_piece.m_type));
     layout.m_network.m_slots[index].m_bDiverging = bDiverging;
-    if(layout.m_arrows[index].m_index != k_kisInvalidEntity.m_index)
+    kisTrackLayoutPlaceArrow(world, layout, index);
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisTrackLayoutHighlightSwitch(kisWorld& world, kisTrackLayout& layout, uint32_t index)
+{
+    const uint32_t previous = layout.m_highlightedSwitch;
+    if(previous == index)
     {
-        kisWorldGetTransform(world, layout.m_arrows[index]) = kisTrackLayoutArrowTransform(layout.m_network.m_slots[index]);
+        return;
+    }
+    layout.m_highlightedSwitch = index;
+    const uint32_t changed[2] = {previous, index};
+    for(const uint32_t i : changed)
+    {
+        if(i != k_kisTrackInvalidPiece)
+        {
+            kisTrackLayoutPlaceArrow(world, layout, i);
+        }
     }
 }
 

@@ -140,15 +140,45 @@ void kisToolbarSetVisible(kisToolbar& toolbar, bool bVisible)
 }
 
 //--------------------------------------------------------------------------
+// The toolbar's rectangles in the view, whose size in pixels it returns too.
 //--------------------------------------------------------------------------
-uint32_t kisToolbarUpdate(kisWorld& world, kisToolbar& toolbar)
+static kisScreenRect kisToolbarPlace(const kisWorld& world, const kisToolbar& toolbar, kisScreenRect* buttons_out, kisVec2& viewSize_out)
 {
     uint32_t width, height;
     kisGraphicsGetViewSize(width, height);
+    viewSize_out = kisVec2((float)width, (float)height);
     const float scale = kisWorldGetContentScale(world);
+    const uint32_t nButtons = toolbar.m_buttons.num();
+    kisScreenRect bar = kisToolbarLayout(viewSize_out.x, viewSize_out.y, scale, nButtons, buttons_out, toolbar.m_row, toolbar.m_align);
+    if(toolbar.m_bTop)
+    {
+        kisToolbarLayoutMoveToTop(bar, buttons_out, nButtons, scale, kisWorldGetTopInset(world) * scale);
+    }
+    return bar;
+}
 
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+bool kisToolbarContains(const kisWorld& world, const kisToolbar& toolbar, const kisVec2& point)
+{
+    if(!toolbar.m_bVisible)
+    {
+        return false;
+    }
     kisScreenRect buttons[k_kisToolbarMaxButtons];
-    kisScreenRect bar = kisToolbarLayout((float)width, (float)height, scale, toolbar.m_buttons.num(), buttons, toolbar.m_row);
+    kisVec2 viewSize;
+    const kisScreenRect bar = kisToolbarPlace(world, toolbar, buttons, viewSize);
+    return kisScreenRectContains(bar, point * viewSize);
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+uint32_t kisToolbarUpdate(kisWorld& world, kisToolbar& toolbar)
+{
+    const float scale = kisWorldGetContentScale(world);
+    kisScreenRect buttons[k_kisToolbarMaxButtons];
+    kisVec2 viewSize;
+    kisScreenRect bar = kisToolbarPlace(world, toolbar, buttons, viewSize);
 
     // Hidden: every rectangle empty, so nothing is drawn or pressed.
     if(!toolbar.m_bVisible)
@@ -163,18 +193,21 @@ uint32_t kisToolbarUpdate(kisWorld& world, kisToolbar& toolbar)
     // Input: the pointer in pixels.
     uint32_t pressed = k_kisToolbarNoButton;
     kisInput& input = kisWorldGetInput(world);
-    const kisVec2 pointer = input.m_pointer * kisVec2((float)width, (float)height);
+    const kisVec2 pointer = input.m_pointer * viewSize;
     if(toolbar.m_bVisible && input.m_bPointerInView && kisScreenRectContains(bar, pointer))
     {
         input.m_bPointerCaptured = true;
-        if(kisInputButtonPressed(input, kisPointerButton::Primary))
+        if(kisInputButtonPressed(input, kisPointerButton::Primary) || (toolbar.m_bMomentary && kisInputButtonPressed(input, kisPointerButton::Secondary)))
         {
             for(uint32_t i = 0; i < toolbar.m_buttons.num(); ++i)
             {
                 if(kisScreenRectContains(buttons[i], pointer))
                 {
                     pressed = i;
-                    kisToolbarSelect(toolbar, i);
+                    if(!toolbar.m_bMomentary)
+                    {
+                        kisToolbarSelect(toolbar, i);
+                    }
                 }
             }
         }
@@ -182,8 +215,9 @@ uint32_t kisToolbarUpdate(kisWorld& world, kisToolbar& toolbar)
 
     // Placement.
     kisGraphicsGetMeshInstance(toolbar.m_barInstance).m_orientation = kisToolbarRectOrientation(bar, k_kisToolbarBarZ);
-    kisScreenRect selected = buttons[toolbar.m_selected];
-    const float border = toolbar.m_bVisible ? k_kisToolbarSelectedBorder * scale : 0.0f;
+    const bool bOutlined = toolbar.m_bVisible && !toolbar.m_bMomentary;
+    kisScreenRect selected = bOutlined ? buttons[toolbar.m_selected] : kisScreenRect();
+    const float border = bOutlined ? k_kisToolbarSelectedBorder * scale : 0.0f;
     selected.m_min -= kisVec2(border);
     selected.m_max += kisVec2(border);
     kisGraphicsGetMeshInstance(toolbar.m_selectedInstance).m_orientation = kisToolbarRectOrientation(selected, k_kisToolbarSelectedZ);

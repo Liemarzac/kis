@@ -5,13 +5,14 @@
 
 //--------------------------------------------------------------------------
 // Track in the world: the network, and for each of its pieces an entity drawing the model of its type,
-// which every piece of a type shares; for a switch, an arrow on the route it is set to.
+// which every piece of a type shares; for a switch, a two-headed arrow on the route it is set to, open both ways.
 //--------------------------------------------------------------------------
 struct kisTrackLayout
 {
     kisTrackNetwork m_network;
     kisEntityHandle m_entities[k_kisTrackNetworkMaxPieces];     // Per network slot.
-    kisEntityHandle m_arrows[k_kisTrackNetworkMaxPieces];       // Per network slot, for switches.
+    kisEntityHandle m_arrows[k_kisTrackNetworkMaxPieces][2];    // Per network slot, for switches: the arrow's two heads.
+    uint32_t m_highlightedSwitch = k_kisTrackInvalidPiece;      // Its arrow is raised and enlarged.
 };
 
 //--------------------------------------------------------------------------
@@ -40,6 +41,12 @@ uint32_t kisTrackLayoutAdd(kisWorld& world, kisTrackLayout& layout, const kisTra
 // Sets a switch straight or diverging, and moves its arrow.
 //--------------------------------------------------------------------------
 void kisTrackLayoutSetDiverging(kisWorld& world, kisTrackLayout& layout, uint32_t index, bool bDiverging);
+
+//--------------------------------------------------------------------------
+// Raises and enlarges the arrow of a switch, to show that a click would set it the other way, and puts
+// the one highlighted before back. k_kisTrackInvalidPiece highlights none.
+//--------------------------------------------------------------------------
+void kisTrackLayoutHighlightSwitch(kisWorld& world, kisTrackLayout& layout, uint32_t index);
 
 //--------------------------------------------------------------------------
 // Removes the piece from the network and the world.

@@ -173,10 +173,50 @@ void kisEngineRotate(float angle)
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
+void kisEngineDragBegin(float x, float y)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisInputDragBegin(kisWorldGetInput(*g_kisEngine->m_world), x, y);
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEngineDragMove(float dx, float dy)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisInputDragMove(kisWorldGetInput(*g_kisEngine->m_world), dx, dy);
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEngineDragEnd(void)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisInputDragEnd(kisWorldGetInput(*g_kisEngine->m_world));
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 void kisEngineSetContentScale(float contentScale)
 {
     if(g_kisEngine != nullptr)
     {
         kisWorldSetContentScale(*g_kisEngine->m_world, contentScale);
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisEngineSetTopInset(float topInset)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisWorldSetTopInset(*g_kisEngine->m_world, topInset);
     }
 }
