@@ -103,7 +103,7 @@ TEST(TrackRoute, GoesRoundTrack)
     for(int32_t x = -2; x < 4; ++x)
     {
         kisTrackPiece wall;
-        wall.m_origin = kisTrackPoint{{x, 0}, {5, 0}};
+        wall.m_origin = kisTrackPoint{2 * x + 1, 11};
         wall.m_direction = 6;
         kisTrackNetworkAdd(network, wall);
     }
@@ -135,7 +135,7 @@ TEST(TrackRoute, ClosesLoop)
 }
 
 //--------------------------------------------------------------------------
-// On bare ground it starts from the cell's centre towards the pointer, and can close on itself. It does
+// On bare ground it starts across the cell towards the pointer, and can close on itself. It does
 // not start on track away from its open ends.
 //--------------------------------------------------------------------------
 TEST(TrackRoute, FreeLoop)
@@ -147,13 +147,41 @@ TEST(TrackRoute, FreeLoop)
     TEST_TRUE(route.m_bFree);
     dragTo(network, route, pointer, kisVec2(110.0f, 1.0f));
     TEST_EQUAL((uint32_t)route.m_start.m_direction, 6u);
+    TEST_TRUE(route.m_start.m_point == kisTrackCellStart(kisGridCell{3, 0}, 6));
     const kisVec2 corners[] = {kisVec2(140.0f, 80.0f), kisVec2(20.0f, 90.0f), kisVec2(0.0f, 10.0f), kisVec2(55.0f, 0.0f)};
     for(const kisVec2 corner : corners)
     {
         dragTo(network, route, pointer, corner);
     }
     TEST_TRUE(route.m_nPieces > 8);
+    for(uint32_t i = 0; i < route.m_nPieces; ++i)
+    {
+        TEST_TRUE(kisTrackEndIsOnGrid(kisTrackPieceFarEnd(route.m_pieces[i])));
+    }
     TEST_TRUE(layRoute(network, route));
     TEST_EQUAL(openEnds(network), 0u);
     TEST_FALSE(kisTrackRouteBegin(network, kisTrackPieceMiddle(route.m_pieces[3]), route));
+}
+
+//--------------------------------------------------------------------------
+// Two open ends facing each other in any directions and cells a way apart are joined, exactly.
+//--------------------------------------------------------------------------
+TEST(TrackRoute, JoinsAnyEnd)
+{
+    for(uint8_t d = 0; d < k_kisTrackDirections; ++d)
+    {
+        for(int32_t x = -1; x <= 1; ++x)
+        {
+            kisTrackNetwork network;
+            kisTrackNetworkAdd(network, kisTrackPiece{kisTrackPieceType::Straight, kisTrackCellStart(kisGridCell(), 0), 0});
+            const kisTrackPiece far = {kisTrackPieceType::Straight, kisTrackCellStart(kisGridCell{x, 7}, d), d};
+            kisTrackNetworkAdd(network, far);
+            kisTrackRoute route;
+            kisVec2 pointer(0.0f, 10.0f);
+            TEST_TRUE(kisTrackRouteBegin(network, pointer, route));
+            dragTo(network, route, pointer, kisTrackPointWorld(far.m_origin));
+            TEST_TRUE(layRoute(network, route));
+            TEST_EQUAL(openEnds(network), 2u);
+        }
+    }
 }

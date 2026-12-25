@@ -76,7 +76,7 @@ inline void kisTrackWalkAhead(const kisTrackNetwork& network, const kisTrackPosi
     for(uint32_t iSpan = 0; iSpan < k_kisTrackWalkMaxSpans; ++iSpan)
     {
         const kisTrackPiece& piece = network.m_slots[position.m_slot].m_piece;
-        const float length = kisTrackPieceLineLength(piece.m_type, position.m_line);
+        const float length = kisTrackPieceLineLength(piece, position.m_line);
         const float forward = (float)position.m_direction;
 
         // How far along this line to the line's end, or to the nearest signal facing this way.

@@ -1,16 +1,14 @@
 # Builds data/station/station.blend and, from its collections, station_1.fbx to station_4.fbx: stations
-# with 1 to 4 tracks.
+# with 1 to 4 tracks, and station_1_diagonal.fbx to station_4_diagonal.fbx, laid on the grid's diagonals.
 # Run from the repository root: Blender -b --factory-startup --python data/station/make_station.py -- data/station
 # The .blend is the source of truth once edited by hand: rerunning this overwrites it.
 #
 # A station is a track piece of 1 to 4 parallel tracks, with no points between them: switches on the
 # track around it lead to them. Its first track starts at its origin heading +Y, like a straight, and
-# runs 3 units (a unit is a straight's length). Each next track is SPACING to its left (-X), as far as a
-# switch's arc, a diagonal straight and an arc back take track sideways; that also takes it STAGGER
-# further along, so it starts that much later and ends that much sooner. Each track has a platform on
-# its left: between two tracks an island, with a canopy; beyond the last, a side platform with the
-# building behind it.
-# kisRail/kisTrack.h (k_kisStationUnits, the spacing and stagger) and kisRail/kisStation.h (the platforms'
+# runs 3 straights, or 2 of the longer diagonal ones. Each next track is a straight's length to its left
+# (-X). Each track has a platform on its left: between two tracks an island, with a canopy; beyond the
+# last, a side platform with the building behind it.
+# kisRail/kisTrack.h (k_kisStationUnits, k_kisStationDiagonalUnits) and kisRail/kisStation.h (the platforms'
 # inset, the side's width) have the same dimensions: change them together.
 import bpy, bmesh, math, os, sys
 
@@ -23,10 +21,6 @@ os.makedirs(out_dir, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0      # No station.blend1 backup.
 
-S2 = math.sqrt(0.5)
-LENGTH = 3 * CELL
-SPACING = (2.0 - S2) * CELL
-STAGGER = (3.0 * S2 - 2.0) * CELL
 PLATFORM_INSET = 2.0            # From each end of its track.
 PLATFORM_Z = 2.4                # Its top, about 1.1 m above the rails.
 PLATFORM_GAP = BALLAST_TOP_W / 2 + 0.2      # From a track's centre line to the platform's edge.
@@ -59,25 +53,24 @@ def make_canopy(bm, col_layer, cx, w, y0, y1):
         y += 9.0
     box(bm, col_layer, cx - w / 2, cx + w / 2, y0, y1, PLATFORM_Z + 6.0, PLATFORM_Z + 6.6, CANOPY)
 
-def make_station(name, nTracks):
+def make_station(name, nTracks, diagonal):
+    SPACING = DIAGONAL if diagonal else CELL
+    LENGTH = 2 * DIAGONAL if diagonal else 3 * CELL
+    py0, py1 = PLATFORM_INSET, LENGTH - PLATFORM_INSET
     bm = bmesh.new()
     col_layer = bm.loops.layers.color.new("Col")
     for i in range(nTracks):
         x = -i * SPACING
-        y0 = i * STAGGER
-        length = LENGTH - 2 * i * STAGGER
-        make_track_bed(bm, col_layer, shifted_line(x, y0), length)
+        make_track_bed(bm, col_layer, shifted_line(x, 0.0), LENGTH)
 
-        # Its platform on its left, as long as the shorter of the tracks beside it.
+        # Its platform on its left.
         if i + 1 < nTracks:
-            py0, py1 = (i + 1) * STAGGER + PLATFORM_INSET, LENGTH - (i + 1) * STAGGER - PLATFORM_INSET
             x0, x1 = x - SPACING + PLATFORM_GAP, x - PLATFORM_GAP
             make_platform(bm, col_layer, x0, x1, py0, py1)
             for ex in (x0 + 0.5, x1 - 1.0):
                 box(bm, col_layer, ex, ex + 0.5, py0, py1, PLATFORM_Z, PLATFORM_Z + 0.01, EDGE_LINE)
             make_canopy(bm, col_layer, (x0 + x1) / 2, x1 - x0 - 3.0, LENGTH / 2 - 14.0, LENGTH / 2 + 14.0)
         else:
-            py0, py1 = y0 + PLATFORM_INSET, y0 + length - PLATFORM_INSET
             x1 = x - PLATFORM_GAP
             x0 = x - BALLAST_BOTTOM_W / 2 - SIDE_PLATFORM_W
             make_platform(bm, col_layer, x0, x1, py0, py1)
@@ -114,10 +107,12 @@ def make_object(name, bm):
     return ob
 
 # One collection per exported file, each with one object: one submesh per .kmesh.
-for n in range(1, 5):
-    current_collection = bpy.data.collections.new("station_%d" % n)
-    bpy.context.scene.collection.children.link(current_collection)
-    make_station("station_%d" % n, n)
+for diagonal in (False, True):
+    for n in range(1, 5):
+        name = "station_%d%s" % (n, "_diagonal" if diagonal else "")
+        current_collection = bpy.data.collections.new(name)
+        bpy.context.scene.collection.children.link(current_collection)
+        make_station(name, n, diagonal)
 
 blend = os.path.join(out_dir, "station.blend")
 bpy.ops.wm.save_as_mainfile(filepath=blend, relative_remap=True, compress=True)
