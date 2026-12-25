@@ -41,6 +41,7 @@ struct kisWorld
     kisCamera m_camera;
     kisInput m_input;
     float m_contentScale = 1.0f;
+    float m_topInset = 0.0f;
     const kisGameInterface* m_game;
 };
 
@@ -297,4 +298,18 @@ void kisWorldSetContentScale(kisWorld& world, float contentScale)
 float kisWorldGetContentScale(const kisWorld& world)
 {
     return world.m_contentScale;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+void kisWorldSetTopInset(kisWorld& world, float topInset)
+{
+    world.m_topInset = topInset;
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+float kisWorldGetTopInset(const kisWorld& world)
+{
+    return world.m_topInset;
 }

@@ -16,6 +16,9 @@ class GameViewController: UIViewController, UIGestureRecognizerDelegate {
     var renderer: KisRenderer!
     var mtkView: MTKView!
     var touchStart: CGPoint?        // Where a one-finger touch landed; nil once it moved away or more fingers came.
+    var dragPoint: CGPoint?         // Where a one-finger drag last was; nil when there is none.
+
+    let longPress = UILongPressGestureRecognizer()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -56,7 +59,7 @@ class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         kisEngineSetContentScale(Float(mtkView.contentScaleFactor))
 
         // A long press is the secondary button; a two-finger tap types 'r' (rotate).
-        let longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:)))
+        longPress.addTarget(self, action: #selector(handleLongPress(_:)))
         mtkView.addGestureRecognizer(longPress)
         let twoFingerTap = UITapGestureRecognizer(target: self, action: #selector(handleTwoFingerTap(_:)))
         twoFingerTap.numberOfTouchesRequired = 2
@@ -71,6 +74,12 @@ class GameViewController: UIViewController, UIGestureRecognizerDelegate {
             gesture.delegate = self
             mtkView.addGestureRecognizer(gesture)
         }
+    }
+
+    // The status bar's and the camera's height, which changes as the phone turns.
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        kisEngineSetTopInset(Float(view.safeAreaInsets.top))
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -91,23 +100,43 @@ class GameViewController: UIViewController, UIGestureRecognizerDelegate {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard touches.count == 1, let touch = touches.first, (event?.allTouches?.count ?? 1) == 1 else {
             touchStart = nil
+            endDrag()
             return
         }
         touchStart = touch.location(in: view)
         sendPointer(touch.location(in: view))
     }
 
-    // A touch that moves more than a few points is not a tap.
+    func endDrag() {
+        if dragPoint != nil {
+            dragPoint = nil
+            kisEngineDragEnd()
+        }
+    }
+
+    // A touch that moves more than a few points is not a tap but a drag, until it lifts or another
+    // finger joins it. The game chooses what a drag does (it pans with the Select tool).
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else { return }
         let point = touch.location(in: view)
-        if let start = touchStart, hypot(point.x - start.x, point.y - start.y) > 10 {
-            touchStart = nil
-        }
+        let size = view.bounds.size
         sendPointer(point)
+        guard size.width > 0 && size.height > 0 else { return }
+        if (event?.allTouches?.count ?? 1) > 1 {
+            touchStart = nil
+            endDrag()
+        } else if let start = touchStart, hypot(point.x - start.x, point.y - start.y) > 10 {
+            touchStart = nil
+            dragPoint = point
+            kisEngineDragBegin(Float(start.x / size.width), Float(start.y / size.height))
+        } else if let last = dragPoint {
+            dragPoint = point
+            kisEngineDragMove(Float((point.x - last.x) / size.height), Float((point.y - last.y) / size.height))
+        }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        endDrag()
         guard touches.count == 1, let touch = touches.first, (event?.allTouches?.count ?? 1) == 1, touchStart != nil else { return }
         touchStart = nil
         sendPointer(touch.location(in: view))
@@ -115,9 +144,14 @@ class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         kisEnginePointerButton(0, 0)
     }
 
+    // A gesture took the touch over. After a long press the pointer stays where it was, as after a tap,
+    // or the press would be lost: the game only sees it at the next frame.
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         touchStart = nil
-        kisEnginePointerExit()
+        endDrag()
+        if longPress.state != .began && longPress.state != .changed {
+            kisEnginePointerExit()
+        }
     }
 
     @objc func handleLongPress(_ gesture: UILongPressGestureRecognizer) {

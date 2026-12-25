@@ -95,3 +95,55 @@ TEST(CameraOrbit, ZoomAndRotate)
     TEST_APPROX_EQUAL(input.m_rotate, 0.0f, 1e-6f);
     TEST_APPROX_EQUAL(input.m_zoom, 1.0f, 1e-6f);
 }
+
+//--------------------------------------------------------------------------
+// A drag pans only when the game asks for it, taking the pointer from the view; it still counts in the
+// frame it ends in, and is over in the next.
+//--------------------------------------------------------------------------
+TEST(CameraOrbit, DragPans)
+{
+    kisInput input;
+    kisInputPointerMove(input, 0.5f, 0.5f);
+    kisInputDragPans(input);
+    TEST_TRUE(input.m_bPointerInView);
+
+    kisInputDragBegin(input, 0.25f, 0.75f);
+    kisInputDragMove(input, 0.1f, 0.2f);
+    TEST_APPROX_EQUAL(input.m_dragStart.y, 0.75f, 1e-6f);
+    TEST_APPROX_EQUAL(input.m_pan.x, 0.0f, 1e-6f);
+    kisInputDragPans(input);
+    TEST_APPROX_EQUAL(input.m_pan.x, 0.1f, 1e-6f);
+    TEST_APPROX_EQUAL(input.m_pan.y, 0.2f, 1e-6f);
+    TEST_FALSE(input.m_bPointerInView);
+    kisInputEndFrame(input);
+    TEST_TRUE(input.m_bDragging);
+    TEST_APPROX_EQUAL(input.m_drag.x, 0.0f, 1e-6f);
+
+    kisInputPointerMove(input, 0.6f, 0.5f);
+    kisInputDragMove(input, 0.3f, 0.0f);
+    kisInputDragEnd(input);
+    kisInputDragPans(input);
+    TEST_APPROX_EQUAL(input.m_pan.x, 0.3f, 1e-6f);
+    TEST_FALSE(input.m_bPointerInView);
+    kisInputEndFrame(input);
+    TEST_FALSE(input.m_bDragging);
+}
+
+//--------------------------------------------------------------------------
+// A turn is spread over the updates, and ends exactly where asked.
+//--------------------------------------------------------------------------
+TEST(CameraOrbit, SmoothTurn)
+{
+    kisCameraOrbit orbit = southOrbit();
+    const float yaw = orbit.m_yaw;
+    const kisInput input;
+    kisCameraOrbitTurn(orbit, 0.75f);
+    kisCameraOrbitUpdate(orbit, input, 1.0f / 60.0f, 1.0f);
+    TEST_TRUE(orbit.m_yaw < yaw && orbit.m_yaw > yaw - 0.75f);
+    for(uint32_t i = 0; i < 120; ++i)
+    {
+        kisCameraOrbitUpdate(orbit, input, 1.0f / 60.0f, 1.0f);
+    }
+    TEST_APPROX_EQUAL(orbit.m_yaw, yaw - 0.75f, 1e-4f);
+    TEST_APPROX_EQUAL(orbit.m_turnLeft, 0.0f, 1e-6f);
+}

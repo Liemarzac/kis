@@ -49,9 +49,23 @@ void kisEngineZoom(float factor);
 void kisEngineRotate(float angle);
 
 //--------------------------------------------------------------------------
+// One finger dragged over a touch screen: it begins with where the finger landed (in the view, as the
+// pointer), moves by (dx, dy) view heights, and ends when the finger lifts or another joins it. The game
+// chooses whether it pans. Send the pointer's moves too.
+//--------------------------------------------------------------------------
+void kisEngineDragBegin(float x, float y);
+void kisEngineDragMove(float dx, float dy);
+void kisEngineDragEnd(void);
+
+//--------------------------------------------------------------------------
 // Pixels per point of the view's screen (2 on Retina screens), for sizing the user interface.
 //--------------------------------------------------------------------------
 void kisEngineSetContentScale(float contentScale);
+
+//--------------------------------------------------------------------------
+// The height in points at the top of the view the user interface must keep clear of.
+//--------------------------------------------------------------------------
+void kisEngineSetTopInset(float topInset);
 
 #if __cplusplus
 }

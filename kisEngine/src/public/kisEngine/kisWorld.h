@@ -70,6 +70,13 @@ void kisWorldSetContentScale(kisWorld& world, float contentScale);
 float kisWorldGetContentScale(const kisWorld& world);
 
 //--------------------------------------------------------------------------
+// The height in points at the top of the view the screen covers (a phone's status bar and camera): the
+// user interface stays below it. 0 unless the app sets it.
+//--------------------------------------------------------------------------
+void kisWorldSetTopInset(kisWorld& world, float topInset);
+float kisWorldGetTopInset(const kisWorld& world);
+
+//--------------------------------------------------------------------------
 // The ray from the camera through a point of the view, as kisCameraRay, for the aspect ratio of the
 // image kisGraphics draws.
 //--------------------------------------------------------------------------

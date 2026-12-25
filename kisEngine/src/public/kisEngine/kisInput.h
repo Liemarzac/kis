@@ -30,6 +30,8 @@ const uint32_t k_kisKeyRight = 0xF703;
 // gestures move the view: m_pan is how far its content was dragged, in view heights (positive x right,
 // positive y down); m_zoom is how much it was scaled up (1 for no change); m_rotate is how far it was
 // turned, in radians anticlockwise.
+// A drag is one finger moving over a touch screen: m_drag is how far, as m_pan. What it does is the
+// game's choice: nothing more than moving the pointer, or panning (kisInputDragPans).
 //--------------------------------------------------------------------------
 struct kisInput
 {
@@ -46,6 +48,10 @@ struct kisInput
     kisVec2 m_pan = kisVec2(0.0f);
     float m_zoom = 1.0f;
     float m_rotate = 0.0f;
+    bool m_bDragging = false;           // A drag was going on during this frame.
+    bool m_bDragEnded = false;          // It ended during this frame.
+    kisVec2 m_dragStart = kisVec2(0.0f);    // Where its finger landed, in the view as m_pointer.
+    kisVec2 m_drag = kisVec2(0.0f);
 };
 
 //--------------------------------------------------------------------------
@@ -179,6 +185,42 @@ inline void kisInputRotate(kisInput& input, float angle)
     input.m_rotate += angle;
 }
 
+// A drag begins, by a finger that landed at (x, y) in the view, moves by view heights, and ends.
+inline void kisInputDragBegin(kisInput& input, float x, float y)
+{
+    input.m_bDragging = true;
+    input.m_bDragEnded = false;
+    input.m_dragStart = kisVec2(x, y);
+    input.m_drag = kisVec2(0.0f);
+}
+
+inline void kisInputDragMove(kisInput& input, float dx, float dy)
+{
+    if(input.m_bDragging && !input.m_bDragEnded)
+    {
+        input.m_drag += kisVec2(dx, dy);
+    }
+}
+
+inline void kisInputDragEnd(kisInput& input)
+{
+    input.m_bDragEnded = input.m_bDragging;
+}
+
+//--------------------------------------------------------------------------
+// Makes this frame's drag, if any, pan the view. The finger then holds the ground rather than pointing
+// at it, so the pointer leaves the view. Call it before the camera and the pointer are used.
+//--------------------------------------------------------------------------
+inline void kisInputDragPans(kisInput& input)
+{
+    if(input.m_bDragging)
+    {
+        input.m_pan += input.m_drag;
+        input.m_drag = kisVec2(0.0f);
+        input.m_bPointerInView = false;
+    }
+}
+
 //--------------------------------------------------------------------------
 // Forgets what happened this frame, keeping what is held down. Call it after the game's update.
 //--------------------------------------------------------------------------
@@ -194,4 +236,10 @@ inline void kisInputEndFrame(kisInput& input)
     input.m_pan = kisVec2(0.0f);
     input.m_zoom = 1.0f;
     input.m_rotate = 0.0f;
+    input.m_drag = kisVec2(0.0f);
+    if(input.m_bDragEnded)
+    {
+        input.m_bDragging = false;
+        input.m_bDragEnded = false;
+    }
 }
