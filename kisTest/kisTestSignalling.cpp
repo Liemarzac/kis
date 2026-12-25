@@ -53,6 +53,24 @@ TEST(Signalling, Blocks)
 }
 
 //--------------------------------------------------------------------------
+// A signal is placed with its lamps towards the viewer, whichever way the position given heads.
+//--------------------------------------------------------------------------
+TEST(Signalling, FacesTheViewer)
+{
+    kisTestSignalLine line;
+    makeSignalLine(line);
+    const kisTrackPosition north = line.m_signals[2];
+    const kisTrackPosition south = kisTrackPositionReversed(north);
+
+    // Lamps look back along the track: seen from the south, the signal governs the trains going north.
+    TEST_EQUAL((int32_t)kisSignalPositionFacing(line.m_network, north, kisVec2(40.0f, -150.0f)).m_direction, 1);
+    TEST_EQUAL((int32_t)kisSignalPositionFacing(line.m_network, south, kisVec2(40.0f, -150.0f)).m_direction, 1);
+    TEST_EQUAL((int32_t)kisSignalPositionFacing(line.m_network, north, kisVec2(-40.0f, 300.0f)).m_direction, -1);
+    TEST_EQUAL((int32_t)kisSignalPositionFacing(line.m_network, south, kisVec2(-40.0f, 300.0f)).m_direction, -1);
+    TEST_APPROX_EQUAL(kisSignalPositionFacing(line.m_network, south, kisVec2(40.0f, -150.0f)).m_s, north.m_s, 1e-3f);
+}
+
+//--------------------------------------------------------------------------
 // Red over a train, then yellow and double yellow behind it; yellow before an open end.
 //--------------------------------------------------------------------------
 TEST(Signalling, Aspects)

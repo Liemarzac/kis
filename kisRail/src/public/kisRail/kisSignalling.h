@@ -54,6 +54,17 @@ inline bool kisSignalIsPlaced(const kisTrackPosition& signal)
 }
 
 //--------------------------------------------------------------------------
+// The position, or the same one reversed: whichever way a signal there has its lamps, which look back
+// at the trains it governs, turned most towards the viewer, a point of the ground.
+//--------------------------------------------------------------------------
+inline kisTrackPosition kisSignalPositionFacing(const kisTrackNetwork& network, const kisTrackPosition& position, kisVec2 viewer)
+{
+    kisVec2 heading;
+    const kisVec2 point = kisTrackPositionWorld(network, position, &heading);
+    return glm::dot(viewer - point, heading) > 0.0f ? kisTrackPositionReversed(position) : position;
+}
+
+//--------------------------------------------------------------------------
 // Walks the route ahead of the position, the way the switches are set, up to maxDistance. It stops at
 // the first signal facing its way strictly ahead of it (on a later line, also one right at its start),
 // before a switch closed to it, or at an open end.

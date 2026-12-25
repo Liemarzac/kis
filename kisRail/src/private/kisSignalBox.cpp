@@ -76,19 +76,19 @@ static uint32_t kisSignalBoxSignalAt(const kisSignalBox& box, const kisTrackNetw
 
 //--------------------------------------------------------------------------
 // The position the Signal tool would place a signal at, for the pointer at point: the nearest point of
-// track, facing the trains on whose left the pointer is, clear of other signals.
+// track, its lamps towards the viewer (the camera's point of the ground) or, if the preview is turned
+// round, away from it, clear of other signals.
 //--------------------------------------------------------------------------
-static bool kisSignalBoxPositionAt(const kisSignalBox& box, const kisTrackNetwork& network, kisVec2 point, kisTrackPosition& position_out)
+static bool kisSignalBoxPositionAt(const kisSignalBox& box, const kisTrackNetwork& network, kisVec2 point, kisVec2 viewer, kisTrackPosition& position_out)
 {
     kisTrackPosition position;
     if(!kisTrackNetworkPositionNear(network, point, k_kisSignalBoxTrackDistance, position))
     {
         return false;
     }
-    kisVec2 heading;
-    const kisVec2 trackPoint = kisTrackPositionWorld(network, position, &heading);
-    const kisVec2 left(-heading.y, heading.x);
-    if(glm::dot(point - trackPoint, left) < 0.0f)
+    const kisVec2 trackPoint = kisTrackPositionWorld(network, position);
+    position = kisSignalPositionFacing(network, position, viewer);
+    if(box.m_bPreviewReversed)
     {
         position = kisTrackPositionReversed(position);
     }
@@ -145,6 +145,14 @@ void kisSignalBoxUpdate(kisWorld& world, kisSignalBox& box, const kisTrackLayout
 
     // The pointer.
     kisInput& input = kisWorldGetInput(world);
+    if(mode != kisSignalBoxMode::Signal)
+    {
+        box.m_bPreviewReversed = false;
+    }
+    else if(kisInputKeyPressed(input, 'r'))
+    {
+        box.m_bPreviewReversed = !box.m_bPreviewReversed;
+    }
     kisVec3 origin, direction, hit;
     kisWorldViewRay(world, input.m_pointer, origin, direction);
     kisTrackPosition preview;
@@ -152,6 +160,7 @@ void kisSignalBoxUpdate(kisWorld& world, kisSignalBox& box, const kisTrackLayout
     if(kisInputPointerForGame(input) && kisRayHitHorizontalPlane(origin, direction, 0.0f, hit))
     {
         const kisVec2 point(hit);
+        const kisVec2 viewer(kisWorldGetCamera(world).m_position);
         const bool bPrimary = kisInputButtonPressed(input, kisPointerButton::Primary);
         const bool bRemove = kisInputButtonPressed(input, kisPointerButton::Secondary) || (mode == kisSignalBoxMode::Remove && bPrimary);
         const uint32_t under = kisSignalBoxSignalAt(box, network, point);
@@ -163,11 +172,12 @@ void kisSignalBoxUpdate(kisWorld& world, kisSignalBox& box, const kisTrackLayout
                 input.m_bPointerCaptured = true;
             }
         }
-        else if(mode == kisSignalBoxMode::Signal && kisSignalBoxPositionAt(box, network, point, preview))
+        else if(mode == kisSignalBoxMode::Signal && kisSignalBoxPositionAt(box, network, point, viewer, preview))
         {
             if(bPrimary)
             {
                 kisSignalBoxAdd(world, box, network, preview);
+                box.m_bPreviewReversed = false;
             }
             else
             {
