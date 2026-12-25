@@ -127,6 +127,15 @@ TEST(CameraOrbit, DragPans)
     TEST_FALSE(input.m_bPointerInView);
     kisInputEndFrame(input);
     TEST_FALSE(input.m_bDragging);
+
+    // Cancelled, it ends too, saying so for that frame only.
+    kisInputDragCancel(input);
+    TEST_FALSE(input.m_bDragCancelled);
+    kisInputDragBegin(input, 0.5f, 0.5f);
+    kisInputDragCancel(input);
+    TEST_TRUE(input.m_bDragEnded && input.m_bDragCancelled);
+    kisInputEndFrame(input);
+    TEST_FALSE(input.m_bDragging || input.m_bDragCancelled);
 }
 
 //--------------------------------------------------------------------------

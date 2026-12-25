@@ -24,7 +24,7 @@
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 const uint32_t k_kisVkMaxNumImages = 3;
-const uint32_t k_kisVkMaxDrawsPerFrame = 256;
+const uint32_t k_kisVkMaxDrawsPerFrame = 1024;     // As many as there can be mesh instances (kisMaxNumMeshInstances).
 
 // Depth is reversed, 1 at the near plane and 0 at the far one: floats are finest near 0, which makes up for
 // perspective squeezing far depths together, so precision is about even over the whole range.

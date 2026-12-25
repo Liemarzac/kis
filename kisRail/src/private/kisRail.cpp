@@ -241,7 +241,8 @@ static void kisRailUpdateTurnButtons(kisWorld& world, kisRailTool tool)
 static void kisRailUpdate(kisWorld& world, float dt)
 {
     // With the Select tool a finger dragged over the layout pans, unless it landed on a button. The
-    // other tools leave a drag to the pointer: their preview follows the finger.
+    // other tools leave a drag to the pointer: their preview follows the finger, or the Track tool draws
+    // track with it.
     kisInput& dragInput = kisWorldGetInput(world);
     if(g_kisRail->m_bToolbarCreated && g_kisRail->m_toolbar.m_selected == (uint32_t)kisRailTool::Select
        && !kisRailSelectInterfaceContains(world, dragInput.m_dragStart))
@@ -315,6 +316,9 @@ static void kisRailUpdate(kisWorld& world, float dt)
                                           : tool == kisRailTool::Station ? kisTrackBuilderMode::Station
                                           : tool == kisRailTool::Remove ? kisTrackBuilderMode::Remove
                                           : kisTrackBuilderMode::Off;
+    const kisVec2 dragStart = kisWorldGetInput(world).m_dragStart;
+    choice.m_bDragFromInterface = kisRailSelectInterfaceContains(world, dragStart)
+                               || (g_kisRail->m_bTurnPieceCreated && kisToolbarContains(world, g_kisRail->m_turnPiece, dragStart));
     kisTrackBuilderUpdate(world, g_kisRail->m_builder, g_kisRail->m_track, builderMode, choice);
 
     kisWorldGetInput(world).m_pointer = pointer;    // Where it really is, for the next frame.

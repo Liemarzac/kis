@@ -125,56 +125,69 @@ inline void kisTrackFootprintBounds(const kisVec2* points, uint32_t n, kisVec2& 
 }
 
 //--------------------------------------------------------------------------
+// A piece's footprint (kisTrackPieceFootprint) and the circle around it.
+//--------------------------------------------------------------------------
+struct kisTrackFootprint
+{
+    kisVec2 m_points[k_kisTrackMaxSamples];
+    uint32_t m_nPoints;
+    kisVec2 m_centre;
+    float m_radius;
+};
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
+inline void kisTrackFootprintOf(const kisTrackPiece& piece, kisTrackFootprint& footprint_out)
+{
+    footprint_out.m_nPoints = kisTrackPieceFootprint(piece, footprint_out.m_points);
+    kisTrackFootprintBounds(footprint_out.m_points, footprint_out.m_nPoints, footprint_out.m_centre, footprint_out.m_radius);
+}
+
+//--------------------------------------------------------------------------
+// Whether the piece, whose footprint is given, can be laid with another: where their ends meet they must
+// join (face each other), and elsewhere they must keep k_kisTrackClearance apart.
+//--------------------------------------------------------------------------
+inline bool kisTrackPieceFitsWith(const kisTrackPiece& piece, const kisTrackFootprint& footprint, const kisTrackPiece& other)
+{
+    // Ends at the same point join, or clash.
+    kisTrackEnd ends[k_kisTrackPieceMaxEnds];
+    const uint32_t nEnds = kisTrackPieceEnds(piece, ends);
+    kisTrackEnd otherEnds[k_kisTrackPieceMaxEnds];
+    const uint32_t nOtherEnds = kisTrackPieceEnds(other, otherEnds);
+    kisVec2 joins[k_kisTrackPieceMaxEnds];
+    uint32_t nJoins = 0;
+    for(uint32_t i = 0; i < nEnds; ++i)
+    {
+        for(uint32_t j = 0; j < nOtherEnds; ++j)
+        {
+            if(ends[i].m_point == otherEnds[j].m_point)
+            {
+                if(otherEnds[j].m_direction != kisTrackTurnDirection(ends[i].m_direction, 4))
+                {
+                    return false;
+                }
+                joins[nJoins++] = kisTrackPointWorld(ends[i].m_point);
+            }
+        }
+    }
+
+    kisTrackFootprint otherFootprint;
+    kisTrackFootprintOf(other, otherFootprint);
+    return glm::length(otherFootprint.m_centre - footprint.m_centre) >= footprint.m_radius + otherFootprint.m_radius + k_kisTrackClearance
+        || !kisTrackFootprintsClash(footprint.m_points, footprint.m_nPoints, otherFootprint.m_points, otherFootprint.m_nPoints, joins, nJoins);
+}
+
+//--------------------------------------------------------------------------
 // Whether the piece can go in: where its ends meet another piece's ends they must join (face each
 // other), and elsewhere it must keep k_kisTrackClearance from every other piece.
 //--------------------------------------------------------------------------
 inline bool kisTrackNetworkCanAdd(const kisTrackNetwork& network, const kisTrackPiece& piece)
 {
-    kisTrackEnd ends[k_kisTrackPieceMaxEnds];
-    const uint32_t nEnds = kisTrackPieceEnds(piece, ends);
-    kisVec2 points[k_kisTrackMaxSamples];
-    const uint32_t nPoints = kisTrackPieceFootprint(piece, points);
-    kisVec2 centre;
-    float radius;
-    kisTrackFootprintBounds(points, nPoints, centre, radius);
-
+    kisTrackFootprint footprint;
+    kisTrackFootprintOf(piece, footprint);
     for(const kisTrackNetwork::Slot& slot : network.m_slots)
     {
-        if(!slot.m_bActive)
-        {
-            continue;
-        }
-
-        // Ends at the same point join, or clash.
-        kisTrackEnd otherEnds[k_kisTrackPieceMaxEnds];
-        const uint32_t nOtherEnds = kisTrackPieceEnds(slot.m_piece, otherEnds);
-        kisVec2 joins[k_kisTrackPieceMaxEnds];
-        uint32_t nJoins = 0;
-        for(uint32_t i = 0; i < nEnds; ++i)
-        {
-            for(uint32_t j = 0; j < nOtherEnds; ++j)
-            {
-                if(ends[i].m_point == otherEnds[j].m_point)
-                {
-                    if(otherEnds[j].m_direction != kisTrackTurnDirection(ends[i].m_direction, 4))
-                    {
-                        return false;
-                    }
-                    joins[nJoins++] = kisTrackPointWorld(ends[i].m_point);
-                }
-            }
-        }
-
-        kisVec2 otherPoints[k_kisTrackMaxSamples];
-        const uint32_t nOtherPoints = kisTrackPieceFootprint(slot.m_piece, otherPoints);
-        kisVec2 otherCentre;
-        float otherRadius;
-        kisTrackFootprintBounds(otherPoints, nOtherPoints, otherCentre, otherRadius);
-        if(glm::length(otherCentre - centre) >= radius + otherRadius + k_kisTrackClearance)
-        {
-            continue;
-        }
-        if(kisTrackFootprintsClash(points, nPoints, otherPoints, nOtherPoints, joins, nJoins))
+        if(slot.m_bActive && !kisTrackPieceFitsWith(piece, footprint, slot.m_piece))
         {
             return false;
         }

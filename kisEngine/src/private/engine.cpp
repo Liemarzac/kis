@@ -203,6 +203,16 @@ void kisEngineDragEnd(void)
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
+void kisEngineDragCancel(void)
+{
+    if(g_kisEngine != nullptr)
+    {
+        kisInputDragCancel(kisWorldGetInput(*g_kisEngine->m_world));
+    }
+}
+
+//--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 void kisEngineSetContentScale(float contentScale)
 {
     if(g_kisEngine != nullptr)
