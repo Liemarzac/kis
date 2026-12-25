@@ -164,3 +164,118 @@ TEST(Signalling, DemoLoop)
     TEST_TRUE(travelled[0] > 600.0f);
     TEST_TRUE(travelled[1] > 600.0f);
 }
+
+//--------------------------------------------------------------------------
+// A left switch heading north from the origin, 4 straights before its origin (slots 1 to 4), and 4 on
+// from its straight branch (5 to 8) and from its side branch (9 to 12).
+//--------------------------------------------------------------------------
+static void makeJunction(kisTrackNetwork& network)
+{
+    const kisTrackPiece points = {kisTrackPieceType::SwitchLeft, kisTrackPoint(), 0};
+    kisTrackNetworkAdd(network, points);
+    kisTrackEnd ends[k_kisTrackPieceMaxEnds];
+    kisTrackPieceEnds(points, ends);
+    for(uint32_t iEnd = 0; iEnd < 3; ++iEnd)
+    {
+        kisTrackEnd end = ends[iEnd];
+        for(uint32_t i = 0; i < 4; ++i)
+        {
+            kisTrackEnd next;
+            const kisTrackPiece piece = kisTrackContinue(end, kisTrackTurn::Ahead, next);
+            kisTrackNetworkAdd(network, piece);
+            end = next;
+        }
+    }
+}
+
+//--------------------------------------------------------------------------
+// Runs the train for a while, with no signals.
+//--------------------------------------------------------------------------
+static void runTrain(const kisTrackNetwork& network, kisTrain& train, uint32_t nSeconds)
+{
+    for(uint32_t frame = 0; frame < 60 * nSeconds; ++frame)
+    {
+        kisTrainUpdate(network, train, 1.0f / 60.0f, kisTrainStopDistance(network, train, &train, 1, 0, nullptr, 0));
+    }
+}
+
+//--------------------------------------------------------------------------
+// The route a switch is set to is open both ways. A train from the other branch is held short of the
+// switch, still running, until the switch is set for it.
+//--------------------------------------------------------------------------
+TEST(Switch, HoldsTrainsFromTheClosedBranch)
+{
+    for(uint32_t iSetting = 0; iSetting < 2; ++iSetting)
+    {
+        for(uint32_t iEnd = 0; iEnd < 3; ++iEnd)
+        {
+            kisTrackNetwork network;
+            makeJunction(network);
+            network.m_slots[0].m_bDiverging = iSetting == 1;
+            const bool bAdmits = iEnd == 0 || iEnd == iSetting + 1;
+            TEST_EQUAL(kisTrackSwitchAdmits(network.m_slots[0], iEnd), bAdmits);
+
+            // Every branch is laid outwards from the switch: a train on it heads back along its pieces.
+            kisTrain train;
+            TEST_TRUE(kisTrainPlace(network, kisTrackPosition{2 + iEnd * 4, 0, 10.0f, -1}, 1, train));
+            kisTrainToggle(train);
+            runTrain(network, train, 30);
+            if(!bAdmits)
+            {
+                TEST_TRUE(train.m_bRunning);
+                TEST_APPROX_EQUAL(train.m_speed, 0.0f, 1e-3f);
+                TEST_EQUAL(train.m_vehicles[0].m_front.m_slot, 1 + iEnd * 4);
+                TEST_APPROX_EQUAL(train.m_vehicles[0].m_front.m_s, k_kisSignalStopMargin + k_kisTrainBogieInset, 0.05f);
+                network.m_slots[0].m_bDiverging = iEnd == 2;
+                runTrain(network, train, 30);
+            }
+            TEST_TRUE(train.m_bAtEnd);
+            const uint32_t last = iEnd != 0 ? 4u : iSetting == 0 ? 8u : 12u;
+            TEST_EQUAL(train.m_vehicles[0].m_front.m_slot, last);
+        }
+    }
+}
+
+//--------------------------------------------------------------------------
+// A train placed across a switch set the other way goes on whole, all of it to its own branch.
+//--------------------------------------------------------------------------
+TEST(Switch, TrainPlacedAcrossStaysWhole)
+{
+    kisTrackNetwork network;
+    makeJunction(network);
+    kisTrain train;
+    TEST_TRUE(kisTrainPlace(network, kisTrackPosition{9, 0, 5.0f, 1}, 4, train));       // On the side branch.
+    TEST_FALSE(network.m_slots[0].m_bDiverging);
+    TEST_TRUE(kisTrainIsOnPiece(train, 0));
+    TEST_TRUE(kisTrainIsOnPiece(train, 1));
+    kisTrainToggle(train);
+    runTrain(network, train, 20);
+    TEST_TRUE(train.m_bAtEnd);
+    for(uint32_t i = 0; i < train.m_nVehicles; ++i)
+    {
+        TEST_TRUE(train.m_vehicles[i].m_front.m_slot >= 9 && train.m_vehicles[i].m_back.m_slot >= 9);
+    }
+}
+
+//--------------------------------------------------------------------------
+// A signal's block ends before a switch closed to its trains, and it shows yellow.
+//--------------------------------------------------------------------------
+TEST(Switch, ClosedSwitchEndsBlock)
+{
+    kisTrackNetwork network;
+    makeJunction(network);
+    const kisTrackPosition signal = {10, 0, 10.0f, -1};     // On the side branch, towards the switch.
+    kisTrackWalk block;
+    kisSignalBlock(network, &signal, 1, 0, block);
+    TEST_TRUE(block.m_bClosedSwitch);
+    TEST_FALSE(block.m_bOpenEnd);
+    TEST_APPROX_EQUAL(block.m_length, 30.0f, 1e-3f);
+    kisSignalAspect aspect;
+    kisSignallingAspects(network, &signal, 1, nullptr, 0, &aspect);
+    TEST_EQUAL((uint32_t)aspect, (uint32_t)kisSignalAspect::Yellow);
+
+    network.m_slots[0].m_bDiverging = true;
+    kisSignalBlock(network, &signal, 1, 0, block);
+    TEST_FALSE(block.m_bClosedSwitch);
+    TEST_TRUE(block.m_bOpenEnd);
+}

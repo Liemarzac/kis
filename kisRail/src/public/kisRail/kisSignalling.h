@@ -8,15 +8,17 @@
 //
 // A signal stands at a track position (kisTrackPosition) and governs the trains heading its way. Its
 // block is the route ahead of it, the way the switches are set, up to the next signal facing the same
-// way, or to an open end. A signal shows red while a train is in its block; otherwise yellow if the next
-// signal shows red (or the block ends at an open end), double yellow if the next shows yellow, and green.
-// A train stops before a signal whose block another train is in, and sets off again once it clears.
+// way, to a switch closed to its trains, or to an open end. A signal shows red while a train is in its
+// block; otherwise yellow if the next signal shows red (or the block ends at a closed switch or an open
+// end), double yellow if the next shows yellow, and green.
+// A train stops before a signal whose block another train is in, and before a switch closed to it, and
+// sets off again once the block clears or the switch opens.
 //--------------------------------------------------------------------------
 const uint32_t k_kisSignalMax = 32;
 const uint32_t k_kisTrackWalkMaxSpans = 64;
 const uint32_t k_kisSignalNone = UINT32_MAX;
-const float k_kisSignalStopMargin = 4.0f;                   // From a train's front end to the signal it stops at.
-const float k_kisSignalLookAhead = 60.0f;                   // How far ahead a train looks for a signal.
+const float k_kisSignalStopMargin = 4.0f;                   // From a train's front end to the signal or switch it stops at.
+const float k_kisSignalLookAhead = 60.0f;                   // How far ahead a train looks for a signal or a closed switch.
 
 //--------------------------------------------------------------------------
 // A stretch of one line of a piece, from m_s0 to m_s1.
@@ -31,7 +33,7 @@ struct kisTrackSpan
 
 //--------------------------------------------------------------------------
 // The route walked ahead of a position: its spans, its length, and what ended it: the signal facing
-// its way (m_signal), an open end (m_bOpenEnd), or neither (the distance or span count ran out).
+// its way (m_signal), an open end (m_bOpenEnd), a switch closed to it (m_bClosedSwitch), or none of them (the distance or span count ran out).
 //--------------------------------------------------------------------------
 struct kisTrackWalk
 {
@@ -40,6 +42,7 @@ struct kisTrackWalk
     float m_length = 0.0f;
     uint32_t m_signal = k_kisSignalNone;
     bool m_bOpenEnd = false;
+    bool m_bClosedSwitch = false;
 };
 
 //--------------------------------------------------------------------------
@@ -53,7 +56,7 @@ inline bool kisSignalIsPlaced(const kisTrackPosition& signal)
 //--------------------------------------------------------------------------
 // Walks the route ahead of the position, the way the switches are set, up to maxDistance. It stops at
 // the first signal facing its way strictly ahead of it (on a later line, also one right at its start),
-// or at an open end.
+// before a switch closed to it, or at an open end.
 //--------------------------------------------------------------------------
 inline void kisTrackWalkAhead(const kisTrackNetwork& network, const kisTrackPosition& start, const kisTrackPosition* signals, uint32_t nSignals, float maxDistance, kisTrackWalk& walk_out)
 {
@@ -113,6 +116,11 @@ inline void kisTrackWalkAhead(const kisTrackNetwork& network, const kisTrackPosi
         if(!kisTrackNetworkJoinedEnd(network, ends[kisTrackLineEnd(piece.m_type, position.m_line, position.m_direction > 0)], nextSlot, nextEnd))
         {
             walk_out.m_bOpenEnd = true;
+            return;
+        }
+        if(!kisTrackSwitchAdmits(network.m_slots[nextSlot], nextEnd))
+        {
+            walk_out.m_bClosedSwitch = true;
             return;
         }
         position = kisTrackEnterPiece(network, nextSlot, nextEnd);
@@ -189,7 +197,8 @@ inline bool kisTrainsAreOnWalk(const kisTrackNetwork& network, const kisTrain* t
 }
 
 //--------------------------------------------------------------------------
-// The signal's block: the route ahead of it up to the next signal facing its way, or to an open end.
+// The signal's block: the route ahead of it up to the next signal facing its way, a switch closed to
+// its trains, or an open end.
 //--------------------------------------------------------------------------
 inline void kisSignalBlock(const kisTrackNetwork& network, const kisTrackPosition* signals, uint32_t nSignals, uint32_t iSignal, kisTrackWalk& block_out)
 {
@@ -204,7 +213,7 @@ inline void kisSignallingAspects(const kisTrackNetwork& network, const kisTrackP
     KIS_ASSERT(nSignals <= k_kisSignalMax);
     uint32_t next[k_kisSignalMax];
     bool bOccupied[k_kisSignalMax];
-    bool bOpenEnd[k_kisSignalMax];
+    bool bEnds[k_kisSignalMax];         // The block ends where a train must stop: an open end or a closed switch.
     for(uint32_t i = 0; i < nSignals; ++i)
     {
         aspects_out[i] = kisSignalAspect::Green;
@@ -215,7 +224,7 @@ inline void kisSignallingAspects(const kisTrackNetwork& network, const kisTrackP
         kisTrackWalk block;
         kisSignalBlock(network, signals, nSignals, i, block);
         next[i] = block.m_signal;
-        bOpenEnd[i] = block.m_bOpenEnd;
+        bEnds[i] = block.m_bOpenEnd || block.m_bClosedSwitch;
         bOccupied[i] = kisTrainsAreOnWalk(network, trains, nTrains, k_kisSignalNone, block);
     }
 
@@ -243,7 +252,7 @@ inline void kisSignallingAspects(const kisTrackNetwork& network, const kisTrackP
             }
             else
             {
-                aspects_out[i] = bOpenEnd[i] ? kisSignalAspect::Yellow : kisSignalAspect::Green;
+                aspects_out[i] = bEnds[i] ? kisSignalAspect::Yellow : kisSignalAspect::Green;
             }
         }
     }
@@ -251,7 +260,8 @@ inline void kisSignallingAspects(const kisTrackNetwork& network, const kisTrackP
 
 //--------------------------------------------------------------------------
 // How far the train's front end may go: to k_kisSignalStopMargin before the next signal ahead facing its
-// way, if another train is in that signal's block; else as far as it likes (FLT_MAX). The train is at
+// way, if another train is in that signal's block, and as far before the next switch closed to it; else
+// as far as it likes (FLT_MAX). A switch only its front end's overhang is over still holds it. The train is at
 // iTrain in the array, which may hold it or not (k_kisSignalNone).
 //--------------------------------------------------------------------------
 inline float kisTrainStopDistance(const kisTrackNetwork& network, const kisTrain& train, const kisTrain* trains, uint32_t nTrains, uint32_t iTrain, const kisTrackPosition* signals, uint32_t nSignals)
@@ -261,18 +271,23 @@ inline float kisTrainStopDistance(const kisTrackNetwork& network, const kisTrain
         return FLT_MAX;
     }
     kisTrackPosition front = train.m_vehicles[0].m_front;
+    float stop = kisTrackDistanceToClosedSwitch(network, front, k_kisSignalLookAhead);
+    if(stop < FLT_MAX)
+    {
+        stop = glm::max(stop - k_kisTrainBogieInset - k_kisSignalStopMargin, 0.0f);
+    }
     kisTrackAdvance(network, front, k_kisTrainBogieInset);
     kisTrackWalk ahead;
     kisTrackWalkAhead(network, front, signals, nSignals, k_kisSignalLookAhead, ahead);
     if(ahead.m_signal == k_kisSignalNone)
     {
-        return FLT_MAX;
+        return stop;
     }
     kisTrackWalk block;
     kisSignalBlock(network, signals, nSignals, ahead.m_signal, block);
     if(!kisTrainsAreOnWalk(network, trains, nTrains, iTrain, block))
     {
-        return FLT_MAX;
+        return stop;
     }
-    return glm::max(ahead.m_length - k_kisSignalStopMargin, 0.0f);
+    return glm::min(stop, glm::max(ahead.m_length - k_kisSignalStopMargin, 0.0f));
 }

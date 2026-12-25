@@ -1,4 +1,4 @@
-# Draws the toolbar's icons as TGA files: tool_track.tga, tool_switch.tga, tool_station.tga,
+# Draws the toolbar's icons as TGA files: tool_select.tga, tool_track.tga, tool_switch.tga, tool_station.tga,
 # tool_train.tga, tool_signal.tga and tool_remove.tga, the switches' switch_left.tga and switch_right.tga,
 # the station sizes' station_1.tga to station_4.tga, and the trains' train_1.tga to train_4.tga. Plain
 # Python, no Blender:
@@ -60,6 +60,12 @@ def polygon(points):
 # ---------------------------------------------------------------- icons: lists of (shape, colour), painted in order
 def tile():
     return [(rounded_rect(0.02, 0.02, 0.98, 0.98, 0.16), TILE_EDGE), (rounded_rect(0.06, 0.06, 0.94, 0.94, 0.13), TILE)]
+
+def select_icon():
+    # A mouse pointer.
+    layers = tile()
+    layers.append((polygon([(0.32, 0.14), (0.32, 0.76), (0.46, 0.63), (0.56, 0.86), (0.67, 0.81), (0.57, 0.59), (0.76, 0.58)]), INK))
+    return layers
 
 def track_icon():
     layers = tile()
@@ -167,6 +173,7 @@ def train_size_icon(n):
     return make
 
 ICONS = {
+    "tool_select": select_icon,
     "tool_track": track_icon,
     "tool_switch": switch_icon(-1),
     "switch_left": switch_icon(-1),

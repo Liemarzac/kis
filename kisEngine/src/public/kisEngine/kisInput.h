@@ -16,6 +16,8 @@ enum class kisPointerButton : uint8_t
 const uint32_t k_kisInputMaxKeysPerFrame = 16;
 const uint32_t k_kisInputMaxKeysDown = 8;
 
+const uint32_t k_kisKeyEscape = 0x1B;
+
 // Keys that type no character, as macOS reports them (its function-key range).
 const uint32_t k_kisKeyUp = 0xF700;
 const uint32_t k_kisKeyDown = 0xF701;

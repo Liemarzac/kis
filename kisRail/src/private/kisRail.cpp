@@ -38,10 +38,12 @@ struct kisRail
 const float k_kisRailGroundHalfSize = 300.0f;   // From the origin to the ground's edges (31 cells of 20 m), near enough.
 
 //--------------------------------------------------------------------------
-// The tools, in the toolbar's order. Keys 1 to 6 select them too.
+// The tools, in the toolbar's order. Keys 1 to 7 select them too, and Escape goes
+// back to Select, the first and the one selected at the start.
 //--------------------------------------------------------------------------
 enum class kisRailTool : uint32_t
 {
+    Select,
     Track,
     Switch,
     Station,
@@ -54,6 +56,7 @@ enum class kisRailTool : uint32_t
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
 static const char* const s_kisRailToolIcons[(uint32_t)kisRailTool::Count] = {
+    "ui/tool_select.ktex",
     "ui/tool_track.ktex",
     "ui/tool_switch.ktex",
     "ui/tool_station.ktex",
@@ -64,7 +67,7 @@ static const char* const s_kisRailToolIcons[(uint32_t)kisRailTool::Count] = {
 
 //--------------------------------------------------------------------------
 //--------------------------------------------------------------------------
-static const bool s_kisRailToolAvailable[(uint32_t)kisRailTool::Count] = {true, true, true, true, true, true};
+static const bool s_kisRailToolAvailable[(uint32_t)kisRailTool::Count] = {true, true, true, true, true, true, true};
 
 //--------------------------------------------------------------------------
 // The switches, left and right, in the row above the toolbar.
@@ -123,7 +126,7 @@ static void kisRailInit(kisWorld& world)
         kisSignalBoxAdd(world, g_kisRail->m_signals, g_kisRail->m_track.m_network, signals[i]);
     }
 
-    // A train on the loop's second side, setting off south: a click on it with the Train tool stops it.
+    // A train on the loop's second side, setting off south: a click on it with the Select tool stops it.
     kisTrain train;
     if(kisTrainPlace(g_kisRail->m_track.m_network, kisTrackPosition{k_kisRailDemoSecondSide + 5, 0, 10.0f, 1}, k_kisRailDemoTrainCarriages, train))
     {
@@ -169,7 +172,7 @@ static void kisRailUpdate(kisWorld& world, float dt)
     kisCameraOrbitApply(g_kisRail->m_cameraOrbit, camera);
 
     // The toolbar first: it takes the pointer when it is over it.
-    kisRailTool tool = kisRailTool::Track;
+    kisRailTool tool = kisRailTool::Select;
     if(g_kisRail->m_bToolbarCreated)
     {
         const kisInput& input = kisWorldGetInput(world);
@@ -179,6 +182,10 @@ static void kisRailUpdate(kisWorld& world, float dt)
             {
                 kisToolbarSelect(g_kisRail->m_toolbar, i);
             }
+        }
+        if(kisInputKeyPressed(input, k_kisKeyEscape))
+        {
+            kisToolbarSelect(g_kisRail->m_toolbar, (uint32_t)kisRailTool::Select);
         }
         kisToolbarUpdate(world, g_kisRail->m_toolbar);
         tool = (kisRailTool)g_kisRail->m_toolbar.m_selected;
@@ -207,7 +214,8 @@ static void kisRailUpdate(kisWorld& world, float dt)
     }
 
     // The trains and the signals before the track builder: a click on a train or a signal is theirs.
-    const kisTrainFleetMode fleetMode = tool == kisRailTool::Train ? kisTrainFleetMode::Train
+    const kisTrainFleetMode fleetMode = tool == kisRailTool::Select ? kisTrainFleetMode::Select
+                                      : tool == kisRailTool::Train ? kisTrainFleetMode::Train
                                       : tool == kisRailTool::Remove ? kisTrainFleetMode::Remove
                                       : kisTrainFleetMode::Other;
     kisTrainFleetUpdate(world, g_kisRail->m_trains, g_kisRail->m_track, fleetMode, nCarriages, g_kisRail->m_signals.m_positions, k_kisSignalMax, dt);
